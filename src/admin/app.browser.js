@@ -282,6 +282,7 @@ function fillSettings(settings) {
     $('sections').append(el('fieldset', { className: 'box' }, [el('legend', { textContent: `${SCREEN_LABELS[screen]} shows` }), checks]));
   }
   $('notes').value = String(pick('notes')).split(/[|\n]/).map((x) => x.trim()).filter(Boolean).join('\n');
+  $('readlists').value = String(pick('readLists')).trim();
   $('rotate').value = pick('rotate') || 'day';
   fillPin(pick('pin') || '');
 }
@@ -306,6 +307,7 @@ function collectSettings() {
     schedule: [...$('rules').children].map((r) => r._get()).join(','),
     sections,
     notes: $('notes').value,
+    readLists: $('readlists').value,
     rotate: $('rotate').value,
     pin: $('pin').value,
   };

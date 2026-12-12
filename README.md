@@ -9,7 +9,7 @@ Cloudflare Worker.
 ## What you get
 
 - Sleep screens: cheat sheet, agenda, tasks, wallpaper, daily page, picked by a schedule.
-- Today read: one Wikipedia or Wikivoyage article a day per topic list, about 5 to 10 minutes, with e-ink pictures.
+- Today read: one Wikipedia or Wikivoyage article a day per topic list, about 5 to 10 minutes, with e-ink pictures. You choose the topics in `/admin`.
 - Send to reader: upload an EPUB in `/admin`, fetch it on the reader.
 - My day: read your agenda, cheat sheet and daily page on the reader without putting it to sleep.
 - I'm busy: a desk sign. Pick a message and a time, and your sleep screen shows it to colleagues.
@@ -58,7 +58,7 @@ In `wrangler.toml`, change these (each has a comment above it):
 | `DEFAULT_CITY`, `DEFAULT_LAT`, `DEFAULT_LON`, `DEFAULT_TZ` | Your place for weather and time |
 | `DEVICE` | `x3` or `x4` |
 | `SCHEDULE` | Which screen at which hour, for example `weekend@0-24:wallpaper,5-11:cheat` |
-| `READ_LISTS` | Your Today read topics, one list per line: `Title \| wikipedia or wikivoyage \| term; term` |
+| `READ_LISTS` | Your default Today read topics (you can change them later in `/admin`), one list per line: `Title \| wikipedia or wikivoyage \| term; term` |
 | `OWNER_EN`, `OWNER_ID` | Lost-and-found text at the bottom of every screen. Leave empty to hide it |
 
 If your copy of the repo is public, do not put a phone number here.

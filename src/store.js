@@ -2,6 +2,7 @@
 //   wp:index        JSON list [{name, uploaded}] sorted by name
 //   wp:data:<name>  one binary blob: the 2-bit picture for every device, in DEVICES order, back to back
 
+import { parseLists } from './read/wiki.js';
 import { DEVICES, photoSize } from './devices.js';
 import { SCREEN_NAMES, parseSchedule } from './schedule.js';
 
@@ -124,6 +125,14 @@ export function sanitizeSettings(input) {
     const lines = String(input.notes).split(/[|\n]/).map((x) => x.trim()).filter(Boolean).slice(0, 3);
     if (lines.some((l) => l.length > 120)) throw new Error('A note line is too long (120 characters at most)');
     out.notes = lines.join('\n');
+  }
+  if (input.readLists !== undefined) {
+    const lines = String(input.readLists).split('\n').map((x) => x.trim()).filter(Boolean);
+    if (lines.length > 12) throw new Error('At most 12 topic lists');
+    if (lines.join('\n').length > 4000) throw new Error('The topic lists are too long');
+    const bad = lines.findIndex((l) => !parseLists(l).length);
+    if (bad >= 0) throw new Error(`Topic line ${bad + 1} must be: Title | wikipedia or wikivoyage | term; term`);
+    out.readLists = lines.join('\n');
   }
   if (input.sections !== undefined) {
     out.sections = {};

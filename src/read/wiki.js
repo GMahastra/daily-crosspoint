@@ -1,5 +1,5 @@
 // Wikipedia and Wikivoyage access for the "Today read" menu on the reader.
-//   lists   configured in wrangler.toml (READ_LISTS); each list has search terms that are shuffled day by day
+//   lists   edited in /admin, or configured in wrangler.toml (READ_LISTS); each list has search terms that are shuffled day by day
 //   pick    ONE article per list per day, chosen so it is about 5 to 10 minutes of reading
 //   article the full text, turned into chapters for an EPUB (only fetched when you pick it on the reader)
 

@@ -1,4 +1,5 @@
 // Today read: list parsing, article search, EPUB building and the /read routes, with a mock Wikipedia.
+import { sanitizeSettings } from '../src/store.js';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -212,6 +213,24 @@ const get = (p, o) => handleRead(new Request('https://x.test' + p), env, new URL
   assert.equal((await get('/read/list?list=today', { fail: true })).status, 502, "today's picks also report the failure");
   assert.equal((await get('/read/article.epub?id=bad')).status, 400);
   assert.equal((await get('/read/article.epub?id=w:Nowhere')).status, 404);
+}
+
+// ---- 5) topics saved in /admin replace the ones in wrangler.toml
+{
+  const withSettings = (s) => ({ ...env, WP_STORE: { get: async (k) => (k === 'cfg:settings' ? s : null) } });
+  const titlesFor = async (s) => {
+    const u = new URL('https://x.test/read/lists');
+    const res = await handleRead(new Request(u), withSettings(s), u, { fetchImpl: mockFetch(), now: NOW });
+    return (await res.json()).lists.map((l) => l.title);
+  };
+  assert.deepEqual(await titlesFor({ readLists: 'Coffee | wikipedia | espresso; coffee bean' }), ["Today's picks", 'Coffee']);
+  assert.equal((await titlesFor({ readLists: '' })).length, 5, 'empty means the wrangler.toml lists');
+  assert.equal((await titlesFor(null)).length, 5);
+
+  assert.equal(sanitizeSettings({ readLists: ' Coffee | Wikipedia | espresso \r\n\r\n' }).readLists, 'Coffee | Wikipedia | espresso');
+  assert.throws(() => sanitizeSettings({ readLists: 'Coffee | blog | espresso' }), /Topic line 1/);
+  assert.throws(() => sanitizeSettings({ readLists: 'A | wikipedia | a\nonly a title' }), /Topic line 2/);
+  assert.throws(() => sanitizeSettings({ readLists: Array.from({ length: 13 }, (_, i) => `T${i} | wikipedia | x`).join('\n') }), /12/);
 }
 
 // ---- 5) the EPUB

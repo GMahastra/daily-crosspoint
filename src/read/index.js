@@ -10,6 +10,7 @@ import { buildEpub } from './epub.js';
 import { articlePictures } from './images.js';
 import { dayNumber } from '../wallpaper.js';
 import { localParts } from '../common.js';
+import { loadSettings } from '../store.js';
 import { parseLists, pickForList, todaysPicks, fetchArticle, parseId, parseExtract, toChapters } from './wiki.js';
 
 const TODAY = { id: 'today', title: "Today's picks" };
@@ -19,7 +20,8 @@ const json = (obj, status = 200) =>
   new Response(JSON.stringify(obj), { status, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' } });
 
 export async function handleRead(request, env, url, { fetchImpl = fetch, now = new Date() } = {}) {
-  const lists = parseLists(env.READ_LISTS);
+  // Topics saved in /admin win; wrangler.toml (READ_LISTS) is the default.
+  const lists = parseLists((await loadSettings(env)).readLists || env.READ_LISTS);
   const tz = env.DEFAULT_TZ || 'Asia/Jakarta';
   const day = dayNumber(localParts(now, tz));
   const route = url.pathname.replace(/\/+$/, '');

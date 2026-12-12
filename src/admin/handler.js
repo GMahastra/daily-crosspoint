@@ -64,7 +64,7 @@ export async function handleAdmin(request, env, url, assets) {
   if (parts[0] === 'settings' && method === 'GET') {
     return json({
       settings: await loadSettingsFresh(env),
-      defaults: { schedule: String(env.SCHEDULE || ''), rotate: String(env.WALLPAPER_ROTATE || 'day'), pin: String(env.WALLPAPER || ''), notes: String(env.NOTES || '') },
+      defaults: { schedule: String(env.SCHEDULE || ''), rotate: String(env.WALLPAPER_ROTATE || 'day'), pin: String(env.WALLPAPER || ''), notes: String(env.NOTES || ''), readLists: String(env.READ_LISTS || '').trim() },
       screens: SCREEN_NAMES,
       sections: SECTIONS,
     });

@@ -240,6 +240,13 @@ ${slider('shadows', 'Shadows', 0, 2, 0.1, 0, 'Lifts dark areas so faces do not t
 <textarea id="notes" maxlength="400"></textarea>
 </section>
 
+<section class="card" aria-labelledby="read-h">
+<h3 id="read-h">Today read topics</h3>
+<p class="hint">One list per line: <code>Title | wikipedia or wikivoyage | term; term; term</code>. Up to 12 lists. Each day the reader gets one article per list. Leave empty for the defaults.</p>
+<label for="readlists">Topic lists</label>
+<textarea id="readlists" maxlength="4000" rows="8" spellcheck="false"></textarea>
+</section>
+
 <section class="card" aria-labelledby="rot-h">
 <h3 id="rot-h">Wallpaper rotation</h3>
 <div class="grid2">

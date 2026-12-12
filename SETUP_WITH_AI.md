@@ -51,7 +51,8 @@ Cloudflare only. It does not run on Vercel: it uses Workers KV and the Workers r
    - `SCHEDULE` syntax: comma-separated `[days@]START-END:screen`, first match wins. Hours 0 to 24, start
      included, end excluded, `21-5` wraps past midnight. Days: `mon` to `sun`, `weekdays`, `weekend`, joined with
      `+`. Screens: `cheat`, `daily`, `agenda`, `tasks`, `wallpaper`.
-   - `READ_LISTS` line: `Title | wikipedia or wikivoyage | term; term; term`.
+   - `READ_LISTS` line: `Title | wikipedia or wikivoyage | term; term; term`. These are the defaults; after deploying,
+     topics can be changed at `ADDRESS/admin` under "Today read topics".
 5. **Deploy:** `npx wrangler deploy`. Note the `https://...workers.dev` address it prints.
 6. **Secrets:** `npx wrangler secret put TOKEN` (12 or more random letters and numbers) and
    `npx wrangler secret put ADMIN_PASSWORD`.
