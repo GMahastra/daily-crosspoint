@@ -84,6 +84,9 @@ WALLPAPER = ""
 # Edit freely: these are starting points, not a profile of you.
 # How many pictures to put in an article (0 to 6). They are converted to 4 gray levels for e-ink. 0 = text only.
 READ_IMAGES = "3"
+# Optional: replace the topics every calendar month. Put 31 terms in each list (one per day), write them with
+# "node scripts/set-topics.mjs topics/YYYY-MM.json" and then take the "# " off the next line. See README.
+# READ_CYCLE = "month"
 READ_LISTS = """
 Logistics and supply chain | wikipedia | supply chain management; cold chain; freight transport; warehouse management; reverse logistics; last mile delivery; vehicle routing problem; inventory management
 Ships and ports | wikipedia | container ship; seaport; maritime transport; naval architecture; shipbuilding; ship stability; Panama Canal; bulk carrier

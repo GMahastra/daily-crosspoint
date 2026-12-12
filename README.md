@@ -72,6 +72,12 @@ In `wrangler.toml`, change these (each has a comment above it):
 
 If your copy of the repo is public, do not put a phone number here.
 
+**New topics every month (optional).** Set `READ_CYCLE = "month"` and give each list 31 terms, one for every day of
+a calendar month. Each month, write `topics/YYYY-MM.json` (`{ "List title": [31 terms] }`, same titles as
+`READ_LISTS`) and run `node scripts/set-topics.mjs topics/YYYY-MM.json --search`, then deploy. It refuses any term
+used in the last year (recorded in `topics/history.json`) or that finds no article. You can ask an AI assistant to
+do this on a schedule. Topics saved in `/admin` override `wrangler.toml`, so leave that box unchanged.
+
 ### 5. Deploy
 
 ```

@@ -25,7 +25,7 @@ export const slug = (s) => String(s).toLowerCase().replace(/[^a-z0-9]+/g, '-').r
  * READ_LISTS: one list per line, "Title | site | term; term; term".  site = wikipedia | wikivoyage.
  * @returns {Array<{id:string,title:string,site:string,terms:string[]}>}
  */
-export function parseLists(text) {
+export function parseLists(text, { cycle = '' } = {}) {
   const out = [];
   const seen = new Set();
   for (const raw of String(text || '').split('\n')) {
@@ -37,7 +37,7 @@ export function parseLists(text) {
     let id = slug(parts[0]), n = 2;
     while (seen.has(id)) id = `${slug(parts[0])}-${n++}`;
     seen.add(id);
-    out.push({ id, title: parts[0].slice(0, 40), site, terms });
+    out.push({ id, title: parts[0].slice(0, 40), site, terms, ...(cycle === 'month' && { cycle }) });
     if (out.length >= 12) break;
   }
   return out;
@@ -87,6 +87,10 @@ export function shuffle(items, seed) {
 export function termForDay(list, dayNumber) {
   const n = list.terms.length;
   if (n === 1) return list.terms[0];
+  if (list.cycle === 'month') { // the list is replaced every month: day 1 to 31 each take their own term
+    const date = new Date(dayNumber * 86400000);
+    return shuffle(list.terms, `${list.id}:${date.getUTCFullYear()}-${date.getUTCMonth()}`)[(date.getUTCDate() - 1) % n];
+  }
   const round = Math.floor(dayNumber / n);
   const order = shuffle(list.terms, `${list.id}:${round}`);
   const prevLast = shuffle(list.terms, `${list.id}:${round - 1}`)[n - 1];

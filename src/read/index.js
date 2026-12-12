@@ -21,7 +21,7 @@ const json = (obj, status = 200) =>
 
 export async function handleRead(request, env, url, { fetchImpl = fetch, now = new Date() } = {}) {
   // Topics saved in /admin win; wrangler.toml (READ_LISTS) is the default.
-  const lists = parseLists((await loadSettings(env)).readLists || env.READ_LISTS);
+  const lists = parseLists((await loadSettings(env)).readLists || env.READ_LISTS, { cycle: env.READ_CYCLE });
   const tz = env.DEFAULT_TZ || 'Asia/Jakarta';
   const day = dayNumber(localParts(now, tz));
   const route = url.pathname.replace(/\/+$/, '');

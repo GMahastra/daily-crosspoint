@@ -46,6 +46,18 @@ Logistics and supply chain | wikipedia | duplicate title
   assert.deepEqual(parseLists(''), []);
 }
 
+// ---- 1b) monthly cycle (READ_CYCLE = "month"): a calendar month never shows a term twice
+{
+  const terms = Array.from({ length: 31 }, (_, i) => `t${i}`).join('; ');
+  const [list] = parseLists(`Monthly | wikipedia | ${terms}`, { cycle: 'month' });
+  const at = (y, m, d) => termForDay(list, Math.floor(Date.UTC(y, m - 1, d) / 86400000));
+  for (const [y, m, len] of [[2026, 12, 31], [2027, 1, 31], [2027, 2, 28], [2027, 4, 30]]) {
+    const seen = Array.from({ length: len }, (_, i) => at(y, m, i + 1));
+    assert.equal(new Set(seen).size, len, `${y}-${m}: every day has its own term`);
+  }
+  assert.notDeepEqual([at(2027, 1, 1), at(2027, 1, 2), at(2027, 1, 3)], [at(2027, 3, 1), at(2027, 3, 2), at(2027, 3, 3)], 'each month has its own order');
+}
+
 // ---- mock Wikipedia / Wikivoyage
 const calls = [];
 const ARTICLE = [
