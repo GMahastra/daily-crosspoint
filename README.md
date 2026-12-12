@@ -6,6 +6,15 @@ Cloudflare Worker.
 - **Guide site:** https://gmahastra.github.io/daily-crosspoint/
 - **Want an AI to walk you through it?** Paste [SETUP_WITH_AI.md](SETUP_WITH_AI.md) into your AI assistant.
 
+## Which readers
+
+Optimized for the Xteink X3 (528 x 792) and X4 (480 x 800). Built and used on an X3.
+
+For another CrossPoint reader, give its screen size in pixels, portrait, as `DEVICE = "600x800"` in `wrangler.toml`,
+and in the reader's sleep screen settings under **Other screen size**. Layouts are scaled to fit. Wallpapers are made
+for the X3 and X4 only, so other sizes show the daily page instead. Other sizes have been checked as pictures on a
+computer, not on real hardware.
+
 ## What you get
 
 - Sleep screens: cheat sheet, agenda, tasks, wallpaper, daily page, picked by a schedule.

@@ -29,6 +29,7 @@ DEFAULT_CITY = "Jakarta"
 DEFAULT_LAT = "-6.2088"
 DEFAULT_LON = "106.8456"
 DEFAULT_TZ = "Asia/Jakarta"
+# x3, x4, or another reader's screen as "WIDTHxHEIGHT", e.g. "600x800"
 DEVICE = "x3"
 
 # ---- Which screen? one of: auto, cheat, daily, agenda, tasks, wallpaper ----

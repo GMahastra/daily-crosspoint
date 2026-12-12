@@ -7,7 +7,7 @@ CrossPoint.registerPlugin(function (container, api) {
   'use strict';
 
   var CONFIG_PATH = api.dir + '/config.json';
-  var DEFAULTS = { server: '', key: '', city: 'Tangerang', lat: '-6.1783', lon: '106.6319', device: 'x3', screen: 'auto' };
+  var DEFAULTS = { server: '', key: '', city: 'Tangerang', lat: '-6.1783', lon: '106.6319', device: 'x3', size: '', screen: 'auto' };
 
   function el(tag, props, children) {
     var node = document.createElement(tag);
@@ -100,6 +100,8 @@ CrossPoint.registerPlugin(function (container, api) {
     var lat = coord(fields.lat.value, 90);
     var lon = coord(fields.lon.value, 180);
     if (lat === null || lon === null) throw new Error('Latitude (-90 to 90) and longitude (-180 to 180) are required.');
+    var size = fields.size.value.trim().toLowerCase();
+    if (size && !/^\d{3,4}x\d{3,4}$/.test(size)) throw new Error('Screen size must look like 600x800.');
     var key = fields.key.value.trim();
     if (/[\s&?#%+]/.test(key)) throw new Error('Access key cannot contain spaces or & ? # % +');
     return {
@@ -108,7 +110,7 @@ CrossPoint.registerPlugin(function (container, api) {
       city: encodeURIComponent(city),       // inserted into the URL as-is, so it is stored URL-encoded
       lat: String(lat),
       lon: String(lon),
-      device: fields.device.value === 'x4' ? 'x4' : 'x3',
+      device: size || (fields.device.value === 'x4' ? 'x4' : 'x3'),
       screen: ['auto', 'cheat', 'daily', 'agenda', 'tasks', 'wallpaper'].indexOf(fields.screen.value) >= 0 ? fields.screen.value : 'auto',
     };
   }
@@ -151,11 +153,14 @@ CrossPoint.registerPlugin(function (container, api) {
       ['wallpaper', 'Wallpaper (your own pictures)'],
     ]),
     select('device', 'Reader', [['x3', 'Xteink X3 (528 x 792)'], ['x4', 'Xteink X4 (480 x 800)']]),
+    field('size', 'Other screen size (optional)', 'Only for another reader: width x height in pixels, e.g. 600x800. Replaces the choice above.', { autocapitalize: 'off' }),
     el('div', {}, [saveBtn, previewLink]),
     status
   );
 
   function setValues(v) {
+    // A custom size is saved in "device"; show it in its own box.
+    if (/^\d+x\d+$/.test(v.device || '')) v = Object.assign({}, v, { size: v.device, device: 'x3' });
     Object.keys(DEFAULTS).forEach(function (k) {
       var val = v[k] === undefined || v[k] === null ? DEFAULTS[k] : String(v[k]);
       if (k === 'city') val = safeDecode(val);

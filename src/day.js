@@ -14,7 +14,7 @@ import { loadStatus, statusItem, whenText, STATUS_ID } from './status.js';
 import { getStrings } from './i18n.js';
 import { localParts, clean, fmtHm, ymd } from './common.js';
 import { buildSvg } from './render.js';
-import { DEVICES } from './devices.js';
+import { panel } from './devices.js';
 
 const LISTS = [
   { id: 'agenda', title: 'Agenda' },
@@ -160,7 +160,7 @@ async function picturePage(env, screen, { tz, now, fetchImpl, renderPng }) {
   const needs = { agenda: { events: true }, cheat: { weather: true, events: true, tasks: true }, daily: { weather: true } }[screen];
   const { weather, agenda } = await load(env, { tz, now, fetchImpl, ...needs });
   const settings = await loadSettings(env);
-  const [width, height] = DEVICES[env.DEVICE] || DEVICES.x3;
+  const { width, height } = panel(env.DEVICE) || panel('x3');
   const svg = buildSvg({
     screen, width, height, now, tz, lang: 'en', city: clean(env.DEFAULT_CITY || ''), weather, agenda,
     notes: notesOf(env, settings), show: (settings.sections && settings.sections[screen]) || {},

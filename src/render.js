@@ -2,6 +2,7 @@
 
 import { WHITE, localParts, footerSvg, footerHeight, footerBox } from './common.js';
 import { getStrings } from './i18n.js';
+import { DEVICES } from './devices.js';
 import { dailySvg } from './screens/daily.js';
 import { agendaSvg } from './screens/agenda.js';
 import { tasksSvg } from './screens/tasks.js';
@@ -37,7 +38,11 @@ export const MARGIN = 32;
  * @param {number} o.wallpaperCount how many wallpapers exist (0 shows a hint on the wallpaper screen)
  * @param {{weather?:boolean,calendar?:boolean,tasks?:boolean,notes?:boolean}} o.show sections to draw (default all)
  */
-export function buildSvg({ screen = 'daily', width: W, height: H, now, tz, lang, city, weather = null, agenda = null, notes = [], owner = {}, wallpaperCount = 0, show = {}, stale = '', sign = null }) {
+export function buildSvg({ screen = 'daily', width: outW, height: outH, now, tz, lang, city, weather = null, agenda = null, notes = [], owner = {}, wallpaperCount = 0, show = {}, stale = '', sign = null }) {
+  // The X3 and X4 are drawn pixel for pixel. Any other size gets a layout with at least the room of an X3, then scaled.
+  const native = Object.values(DEVICES).some(([w, h]) => w === outW && h === outH);
+  const scale = native ? 1 : Math.min(outW / 528, outH / 792);
+  const W = Math.round(outW / scale), H = Math.round(outH / scale);
   const S = getStrings(lang);
   const d = localParts(now, tz);
   const innerW = W - MARGIN * 2;
@@ -53,7 +58,7 @@ export function buildSvg({ screen = 'daily', width: W, height: H, now, tz, lang,
   const body = (SCREENS[screen] || dailySvg)(ctx);
 
   return [
-    `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="Inter">`,
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${outW}" height="${outH}" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" font-family="Inter">`,
     `<rect width="${W}" height="${H}" fill="${WHITE}"/>`,
     body,
     footerSvg(ctx),

@@ -31,6 +31,12 @@ e-readers (Xteink X3 / X4). Code: https://github.com/GMahastra/daily-crosspoint
 - Secrets never go in `wrangler.toml` or any file they commit.
 - If their copy of the repository is public, tell them not to put a phone number or address in `wrangler.toml`.
 
+### Other screen sizes
+
+Optimized for the Xteink X3 and X4. For another CrossPoint reader set `DEVICE = "WIDTHxHEIGHT"` (pixels, portrait,
+e.g. `"600x800"`) and enter the same value under **Other screen size** in the reader's sleep screen settings.
+Wallpapers are X3/X4 only. Not tried on real hardware of other sizes.
+
 ### Requirements
 
 Free Cloudflare account, Node.js 20 or newer, Git, an Xteink X3 or X4 with CrossPoint firmware that supports

@@ -8,7 +8,7 @@
 //   lat, lon     weather location
 //   city         label shown above the weather
 //   tz           IANA time zone (default Asia/Jakarta)
-//   device       x3 (528x792) | x4 (480x800)
+//   device       x3 (528x792) | x4 (480x800) | WIDTHxHEIGHT for another reader
 //   key          access key, required only if you set the TOKEN secret
 //   bpp          2 (default, ~105 KB) or 8 (fallback, ~419 KB)
 //   fmt          bmp (default) | png (preview in a browser) | svg
@@ -28,7 +28,7 @@ import { fetchWeather, demoWeather } from './weather.js';
 import { loadAgenda, demoAgenda } from './data.js';
 import { localParts, footerBox, ymd, fmtHm } from './common.js';
 import { cached, getPicture, putPicture, hashKey, WEATHER_SECONDS, AGENDA_SECONDS } from './cache.js';
-import { DEVICES } from './devices.js';
+import { DEVICES, panel } from './devices.js';
 import { WALLPAPERS } from '../generated/wallpapers.js';
 import { pickWallpaper, overlayPhoto } from './wallpaper.js';
 import { encodePngGray } from './png.js';
@@ -137,8 +137,7 @@ export default {
     }
 
     try {
-      const device = DEVICES[q.get('device')] ? q.get('device') : (DEVICES[env.DEVICE] ? env.DEVICE : 'x3');
-      const [width, height] = DEVICES[device];
+      const { name: device, width, height } = panel(q.get('device')) || panel(env.DEVICE) || panel('x3');
       const lat = num(q.get('lat') ?? env.DEFAULT_LAT, -6.1783, -90, 90);
       const lon = num(q.get('lon') ?? env.DEFAULT_LON, 106.6319, -180, 180);
       const tz = validTz(q.get('tz') || env.DEFAULT_TZ || 'Asia/Jakarta', 'Asia/Jakarta');
@@ -178,6 +177,9 @@ export default {
       if (!SCREEN_NAMES.includes(screen)) {
         screen = SCREEN_NAMES.includes(settings.mode) ? settings.mode : pickScreen(schedule, localParts(now, tz));
       }
+
+      // Wallpapers are prepared for the X3 and X4 only; other sizes show the daily page instead.
+      if (screen === 'wallpaper' && !Object.hasOwn(DEVICES, device)) screen = 'daily';
 
       // Wallpaper screen: choose today's picture (it is laid over the page after drawing).
       // Pictures come from two places: built in at deploy time (./wallpapers) and uploaded on /admin (KV).
