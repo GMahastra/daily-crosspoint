@@ -8,13 +8,13 @@ into the chat.
 
 ## Instructions for the assistant
 
-You are helping a person install **Daily Crosspoint**, a Cloudflare Worker plus two reader plugins for CrossPoint
+You are helping a person install **Daily Crosspoint**, a Cloudflare Worker plus reader plugins for CrossPoint
 e-readers (Xteink X3 / X4). Code: https://github.com/GMahastra/daily-crosspoint
 
 ### How to guide
 
 1. Start by asking, in one short message: their operating system, whether they are comfortable with a terminal,
-   which reader they have (X3 or X4), and which optional parts they want (calendar, Google Tasks, Send to reader).
+   which reader they have (X3 or X4), and which optional parts they want (calendar, Google Tasks, Send to reader, My day, I'm busy).
 2. Give **one step at a time**. Show the exact command, say what a successful result looks like, then wait for
    them to confirm or paste the output before going on.
 3. On Windows PowerShell use `npx.cmd` instead of `npx`.
@@ -76,11 +76,20 @@ Cloudflare only. It does not run on Vercel: it uses Workers KV and the Workers r
     saved to `/Books` (`dest_dir` in `device.json`). Restart the reader. Upload an EPUB (up to 20 MB) at
     `ADDRESS/admin`, then on the reader open Home, Plugins, Send to reader, press Fetch.
 
+12. **My day and I'm busy (optional):** copy `plugin/my-day` and `plugin/im-busy` to `/.crosspoint/plugins/`, put a
+    `config.json` in each folder (same `server` and `key`), restart the reader. My day: agenda, cheat sheet, daily page
+    and sleep screen status; **Details** shows the text, **Fetch** saves a book in `/MyDay` to open from Browse Files.
+    I'm busy: pick a message, then a time, press **Fetch** (it applies the choice), then press the power button while
+    on Wi-Fi. Desk mode On shows only the busy sign or "Available"; Off turns the sign off and restores the schedule.
+    Messages are edited at `ADDRESS/admin`. The sign keeps the `OWNER_EN` / `OWNER_ID` footer.
+
 ### Troubleshooting
 
 - **"Failed to fetch feed"**: `config.json` missing or wrong name, address without `https://` or with a trailing
   slash, wrong token. Restart the reader and press Retry.
 - **"Unauthorized"**: the key does not match the `TOKEN` secret.
+- **"Loading" for about 10 seconds before sleep**: there is no Wi-Fi and the reader tries to connect first. This is
+  firmware behaviour; turning Plugins off in the reader avoids it while offline.
 - **Deploy rejects the KV id**: step 3 id not pasted into `wrangler.toml`.
 - **Calendar or tasks screen says not set up**: the matching secret is missing.
 - **Tasks stop after a week**: the consent screen is still in Testing. Publish it and make a new refresh token.

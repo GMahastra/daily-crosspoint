@@ -7,6 +7,7 @@ import { COOKIE, safeEqual, makeSession, checkSession, readCookie, sessionCookie
 import { NAME_RE, SECTIONS, blobSize, listStoredFresh, saveStored, deleteStored, loadSettingsFresh, saveSettings } from '../store.js';
 import { SCREEN_NAMES } from '../schedule.js';
 import { loadStatus, describeStatus } from '../status.js';
+import { ICONS, loadBusyConfig, saveBusyConfig, loadBusyState, clearBusy, signFor } from '../busy.js';
 import { DEVICES, photoSize } from '../devices.js';
 import { MAX_BYTES, listInbox, saveInbox, deleteInbox, daysLeft } from '../inbox.js';
 
@@ -82,6 +83,22 @@ export async function handleAdmin(request, env, url, assets) {
     const status = await loadStatus(env);
     const d = describeStatus(status, new Date(), String(env.DEFAULT_TZ || 'Asia/Jakarta'));
     return json({ found: !!status, headline: d.author, lines: d.lines });
+  }
+
+  if (parts[0] === 'busy') {
+    const view = async () => {
+      const tz = String(env.DEFAULT_TZ || 'Asia/Jakarta');
+      const state = await loadBusyState(env);
+      return json({ config: await loadBusyConfig(env), now: state ? signFor(state, tz) : null, icons: ICONS });
+    };
+    if (!parts[1] && method === 'GET') return view();
+    if (request.headers.get('X-Admin') !== '1') return plain('Missing header', 403);
+    if (!parts[1] && method === 'PUT') {
+      if (Number(request.headers.get('Content-Length') || 0) > 20000) return plain('Too large', 413);
+      try { await saveBusyConfig(env, JSON.parse(await request.text())); return view(); } catch (err) { return plain(err && err.message ? err.message : 'Failed', 400); }
+    }
+    if (parts[1] === 'state' && method === 'DELETE') { await clearBusy(env); return view(); }
+    return plain('Not found', 404);
   }
 
   if (parts[0] === 'inbox') {

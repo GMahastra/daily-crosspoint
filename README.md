@@ -11,7 +11,9 @@ Cloudflare Worker.
 - Sleep screens: cheat sheet, agenda, tasks, wallpaper, daily page, picked by a schedule.
 - Today read: one Wikipedia or Wikivoyage article a day per topic list, about 5 to 10 minutes, with e-ink pictures.
 - Send to reader: upload an EPUB in `/admin`, fetch it on the reader.
-- Web admin (`/admin`): wallpapers, schedule, notes, books, and when the reader last fetched.
+- My day: read your agenda, cheat sheet and daily page on the reader without putting it to sleep.
+- I'm busy: a desk sign. Pick a message and a time, and your sleep screen shows it to colleagues.
+- Web admin (`/admin`): wallpapers, schedule, notes, books, busy messages, and when the reader last fetched.
 
 Cloudflare only. It uses Workers KV and the Workers runtime, so it does not run on Vercel as it is.
 
@@ -145,12 +147,32 @@ npx wrangler secret put GOOGLE_REFRESH_TOKEN
 3. Books are saved in `/Books`. To use another folder, change `dest_dir` in `device.json`.
 4. Restart the reader. Upload a book at `/admin`, then open Home, Plugins, Send to reader and press **Fetch**.
 
+### 12. My day and I'm busy (optional)
+
+1. Copy `plugin/my-day` and `plugin/im-busy` to `/.crosspoint/plugins/`.
+2. Put a `config.json` in **each** folder (the same two values as in step 11).
+3. Restart the reader.
+
+**My day** (Home, Plugins, My day) lists your agenda, cheat sheet, daily page and sleep screen status. Press
+**Details** to read. **Fetch** saves a book in `/MyDay` (for today's agenda, cheat sheet and daily page it starts with a
+picture page); open it from Browse Files. It uses `DEFAULT_CITY`, `DEFAULT_LAT`, `DEFAULT_LON` and `DEFAULT_TZ` from
+`wrangler.toml`.
+
+**I'm busy** (Home, Plugins, I'm busy): pick a message, then a time, press **Fetch** (the reader's name for the button;
+it applies your choice), then press the power button while on Wi-Fi. **Desk mode: On** shows only your sign or
+"Available", so nothing private is on your desk; **Off** turns the sign off too and brings your schedule back. Edit the
+messages in `/admin`.
+
+The sign cannot change while the reader is asleep, so it stays until the reader wakes and sleeps again. It keeps your
+lost-and-found footer (`OWNER_EN`, `OWNER_ID`), which colleagues will see.
+
 ## Troubleshooting
 
 | Problem | Fix |
 |---|---|
 | "Failed to fetch feed" on the reader | Check `config.json`: exact file name, `https://`, no trailing slash, correct token. Restart and press Retry |
 | "Unauthorized" | The `key` does not match the `TOKEN` secret |
+| "Loading" for about 10 seconds before sleep | No Wi-Fi: the reader tries to connect first. Turn Plugins off when you will be offline |
 | Deploy says the KV id is invalid | You did not paste the id from step 3 into `wrangler.toml` |
 | `npx` will not run in PowerShell | Use `npx.cmd` |
 | "Exceeded CPU time limit" (error 1102) | See "Free plan" below |

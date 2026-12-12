@@ -1,0 +1,29 @@
+{
+  "title": "I'm busy",
+  "description": "Show a busy sign on your desk.",
+  "version": "1.0.1",
+  "config": {
+    "file": "config.json"
+  },
+  "browse": {
+    "format": "json",
+    "url": "{cfg.server}/busy/list?list={list_id_enc}&key={cfg.key}",
+    "items": "items",
+    "fields": {
+      "title": "title",
+      "author": "author",
+      "id": "id",
+      "description": "description"
+    },
+    "page_size": 8,
+    "lists_url": "{cfg.server}/busy/lists?key={cfg.key}",
+    "lists_items": "lists",
+    "lists_fields": { "title": "title", "id": "id" }
+  },
+  "download": {
+    "url": "{cfg.server}/busy/file?id={id_enc}&key={cfg.key}",
+    "method": "GET",
+    "dest_dir": "/MyDay",
+    "filename": "[MyDay] sign.epub"
+  }
+}

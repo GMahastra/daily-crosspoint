@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import zlib from 'node:zlib';
 import { recordStatus, loadStatus, describeStatus, statusItem, whenText, agoText, STATUS_ID } from '../src/status.js';
-import { handleRead } from '../src/read/index.js';
+import { handleDay } from '../src/day.js';
 
 class FakeKV {
   constructor() { this.m = new Map(); }
@@ -11,7 +11,7 @@ class FakeKV {
 }
 const env = { WP_STORE: new FakeKV(), READ_LISTS: 'Travel | wikivoyage | Kyoto', DEFAULT_TZ: 'Asia/Jakarta' };
 const now = new Date('2026-12-12T03:12:00Z'); // 10:12 in Jakarta
-const get = (p) => handleRead(new Request('https://x.test' + p), env, new URL('https://x.test' + p), { now, fetchImpl: async () => { throw new Error('no network in this test'); } });
+const get = (p) => handleDay(new Request('https://x.test' + p), env, new URL('https://x.test' + p), { now, fetchImpl: async () => { throw new Error('no network in this test'); } });
 
 // formatting
 assert.equal(whenText(new Date('2026-12-12T03:09:00Z'), 'Asia/Jakarta'), 'Sat 12 Dec, 10:09');
@@ -25,9 +25,9 @@ assert.equal(await loadStatus(env), null);
 let item = statusItem(null, now, 'Asia/Jakarta');
 assert.equal(item.id, STATUS_ID);
 assert.match(item.description, /has not fetched a sleep screen yet/);
-let lists = await (await get('/read/lists')).json();
+let lists = await (await get('/day/lists')).json();
 assert.equal(lists.lists.at(-1).id, 'status');
-let list = await (await get('/read/list?list=status')).json();
+let list = await (await get('/day/list?list=status')).json();
 assert.equal(list.items.length, 1);
 assert.match(list.items[0].author, /No sleep screen fetched yet/);
 
@@ -35,7 +35,7 @@ assert.match(list.items[0].author, /No sleep screen fetched yet/);
 await recordStatus(env, { at: '2026-12-12T03:09:00.000Z', screen: 'agenda', wallpaper: '', device: 'x3', ms: 900, weather: 'none', calendar: 'ok', tasks: 'error' });
 const st = await loadStatus(env);
 assert.equal(st.screen, 'agenda');
-list = await (await get('/read/list?list=status')).json();
+list = await (await get('/day/list?list=status')).json();
 const it = list.items[0];
 assert.equal(it.author, 'Updated Sat 12 Dec, 10:09 | agenda');
 assert.match(it.description, /Last sleep screen: Sat 12 Dec, 10:09 \(3 min ago\)\./);
@@ -47,7 +47,7 @@ assert.ok(it.description.length < 700, 'fits the reader preview');
 assert.ok(describeStatus({ ...st, screen: 'wallpaper', wallpaper: 'beach' }, now, 'Asia/Jakarta').lines[1].includes('wallpaper (beach)'));
 
 // Fetch on the status entry gives a small EPUB with the same text
-const res = await get('/read/article.epub?id=' + encodeURIComponent(STATUS_ID));
+const res = await get('/day/file?id=' + encodeURIComponent(STATUS_ID));
 assert.equal(res.status, 200);
 const buf = new Uint8Array(await res.arrayBuffer());
 const v = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
@@ -62,7 +62,7 @@ for (let i = 0; i < v.getUint16(end + 10, true); i++) {
 assert.ok(text.includes('Last sleep screen: Sat 12 Dec, 10:09') && text.includes('<h1>Sleep screen status</h1>'));
 
 // no storage: still answers
-const none = await handleRead(new Request('https://x.test/read/list?list=status'), { READ_LISTS: '' }, new URL('https://x.test/read/list?list=status'), { now });
+const none = await handleDay(new Request('https://x.test/day/list?list=status'), {}, new URL('https://x.test/day/list?list=status'), { now });
 assert.equal(none.status, 200);
 
 console.log('status: all assertions passed');

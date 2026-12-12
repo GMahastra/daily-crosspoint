@@ -1,5 +1,5 @@
 {
   "title": "Send to reader",
-  "description": "Books you upload on your Worker's /admin page, saved to your Books folder.",
-  "version": "1.0.0"
+  "description": "Books you sent, ready to fetch.",
+  "version": "1.0.1"
 }

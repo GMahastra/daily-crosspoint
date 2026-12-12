@@ -402,10 +402,70 @@ async function loadLast() {
 }
 $('lastrefresh').onclick = () => loadLast().catch((err) => { $('laststate').textContent = `Error: ${err.message}`; });
 
+// ---- Busy sign
+let busyOptions = { icons: [] };
+const busySay = (msg, bad = false) => { const s = $('busyst'); s.textContent = bad ? `Error: ${msg}` : msg; s.className = bad ? 'status bad' : 'status good'; };
+const select = (label, cls, options, value) => {
+  const sel = el('select', { className: cls }, options.map(([v, text]) => el('option', { value: String(v), textContent: text })));
+  sel.value = String(value);
+  return el('label', {}, [document.createTextNode(label), sel]);
+};
+
+function messageRow(m) {
+  const box = el('fieldset', { className: 'box rule msg' });
+  box.dataset.id = m.id || '';
+  const remove = el('button', { type: 'button', className: 'danger', textContent: 'Remove' });
+  remove.onclick = () => { box.remove(); numberRows(); };
+  box.append(
+    el('legend', {}),
+    el('label', {}, [document.createTextNode('Heading (14 characters)'), el('input', { type: 'text', className: 'b-label', maxLength: 14, value: m.label })]),
+    el('label', {}, [document.createTextNode('Line (40 characters)'), el('input', { type: 'text', className: 'b-note', maxLength: 40, value: m.note })]),
+    select('Icon', 'b-icon', busyOptions.icons.map((i) => [i, i]), m.icon),
+    el('div', { className: 'actions' }, [remove]),
+  );
+  return box;
+}
+
+function numberRows() {
+  const rows = [...$('busylist').children];
+  rows.forEach((r, i) => { r.querySelector('legend').textContent = `Message ${i + 1}`; });
+  $('addmsg').disabled = rows.length >= 8;
+}
+
+function showBusy(d) {
+  busyOptions = d;
+  $('deskmode').checked = d.config.deskMode;
+  $('busynow').textContent = d.now ? `On now: ${d.now.label}. ${d.now.back || 'No end time'} (${d.now.set}).` : 'No sign is on.';
+  $('clearbusy').hidden = !d.now;
+  $('busylist').textContent = '';
+  for (const m of d.config.messages) $('busylist').append(messageRow(m));
+  numberRows();
+}
+
+async function busyCall(method, path = '', body) {
+  const res = await fetch(`/admin/api/busy${path}`, { method, headers: method === 'GET' ? {} : HEADERS, body });
+  if (res.status === 401) { location.reload(); throw new Error('Logged out'); }
+  if (!res.ok) throw new Error(await res.text());
+  return res.json();
+}
+const loadBusy = async () => showBusy(await busyCall('GET'));
+$('addmsg').onclick = () => { $('busylist').append(messageRow({ label: '', note: '', icon: 'coffee' })); numberRows(); };
+$('savebusy').onclick = async () => {
+  const messages = [...$('busylist').children].map((r) => ({
+    id: r.dataset.id, label: r.querySelector('.b-label').value, note: r.querySelector('.b-note').value,
+    icon: r.querySelector('.b-icon').value,
+  }));
+  try { showBusy(await busyCall('PUT', '', JSON.stringify({ deskMode: $('deskmode').checked, messages }))); busySay('Saved.'); } catch (err) { busySay(err.message, true); }
+};
+$('clearbusy').onclick = async () => {
+  try { showBusy(await busyCall('DELETE', '/state')); busySay('The sign is off.'); } catch (err) { busySay(err.message, true); }
+};
+
 wire();
 wireSettings();
 loadList()
   .then(loadSettings)
   .then(loadBooks)
   .then(loadLast)
+  .then(loadBusy)
   .catch((err) => say(`Could not load: ${err.message}`, true));

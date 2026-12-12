@@ -189,8 +189,7 @@ const get = (p, o) => handleRead(new Request('https://x.test' + p), env, new URL
 {
   const lists = await (await get('/read/lists')).json();
   assert.equal(lists.lists[0].id, 'today');
-  assert.equal(lists.lists.length, 6);
-  assert.deepEqual(lists.lists[5], { id: 'status', title: 'Sleep screen status' });
+  assert.equal(lists.lists.length, 5); // today + 4 topics (the status entry moved to "My day")
   assert.ok(JSON.stringify(lists).length < 16 * 1024, 'lists answer is under the firmware 16 KB cap');
 
   const today = await (await get('/read/list?list=today')).json();

@@ -79,12 +79,12 @@ const json = (obj, status = 200) => new Response(JSON.stringify(obj), { status, 
 /** /inbox/lists, /inbox/list, /inbox/file. The access key was already checked by the caller. */
 export async function handleInbox(request, env, url, { now = Date.now() } = {}) {
   const route = url.pathname.replace(/\/+$/, '');
-  if (route === '/inbox/lists') return json({ lists: [{ id: 'inbox', title: 'Send to reader' }] });
+  if (route === '/inbox/lists') return json({ lists: [{ id: 'inbox', title: 'Books waiting' }] });
   if (route === '/inbox/list') {
     const items = (await listInbox(env, now)).filter((e) => !e.sent).map((e) => ({
       id: e.id, title: e.title,
       author: `${mb(e.size)} | ${daysLeft(e, env, now)} days left`,
-      description: `Sent from your computer or phone.\n\nPress Fetch to save it to your Books folder. It disappears from this list once fetched, and is removed from the server ${daysLeft(e, env, now)} days from now at the latest.`,
+      description: `Sent from your computer or phone. Press Fetch to save it to your Books folder. It disappears from this list once fetched, and is removed from the server ${daysLeft(e, env, now)} days from now at the latest.`,
     }));
     return json({ items });
   }

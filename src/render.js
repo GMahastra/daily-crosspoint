@@ -7,6 +7,7 @@ import { agendaSvg } from './screens/agenda.js';
 import { tasksSvg } from './screens/tasks.js';
 import { wallpaperSvg } from './screens/wallpaper.js';
 import { cheatSvg } from './screens/cheat.js';
+import { busySvg } from './screens/busy.js';
 
 export const SCREENS = {
   daily: dailySvg,
@@ -14,6 +15,8 @@ export const SCREENS = {
   tasks: tasksSvg,
   wallpaper: wallpaperSvg,
   cheat: cheatSvg,
+  busy: busySvg, // desk sign (never chosen by the schedule; see busy.js)
+  available: busySvg,
 };
 
 export const MARGIN = 32;
@@ -34,12 +37,12 @@ export const MARGIN = 32;
  * @param {number} o.wallpaperCount how many wallpapers exist (0 shows a hint on the wallpaper screen)
  * @param {{weather?:boolean,calendar?:boolean,tasks?:boolean,notes?:boolean}} o.show sections to draw (default all)
  */
-export function buildSvg({ screen = 'daily', width: W, height: H, now, tz, lang, city, weather = null, agenda = null, notes = [], owner = {}, wallpaperCount = 0, show = {}, stale = '' }) {
+export function buildSvg({ screen = 'daily', width: W, height: H, now, tz, lang, city, weather = null, agenda = null, notes = [], owner = {}, wallpaperCount = 0, show = {}, stale = '', sign = null }) {
   const S = getStrings(lang);
   const d = localParts(now, tz);
   const innerW = W - MARGIN * 2;
   const ctx = {
-    W, H, S, lang, tz, d, city, weather, notes, owner, wallpaperCount, innerW, stale,
+    W, H, S, lang, tz, d, city, weather, notes, owner, wallpaperCount, innerW, stale, sign,
     show: { weather: true, calendar: true, tasks: true, notes: true, ...show }, // which sections to draw (cheat, daily)
     boxed: screen === 'wallpaper',
     agenda: agenda || { events: [], tasks: [], calendar: 'off', tasksStatus: 'off', todayStart: 0, tomorrowStart: 0, endStart: 0, todayYmd: '' },

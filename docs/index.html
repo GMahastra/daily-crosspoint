@@ -70,6 +70,8 @@ footer{border-top:1px solid var(--line);margin-top:3rem;padding-top:1.25rem;colo
 <ul>
 <li><strong>Sleep screen.</strong> Every time the reader goes to sleep it downloads a new picture: a cheat sheet (date, weather, calendar, tasks), an agenda, a task list, one of your own wallpapers, or a daily page. A schedule picks the screen by hour and weekday.</li>
 <li><strong>Today read.</strong> In the reader's Plugins menu, each topic list suggests one Wikipedia or Wikivoyage article per day, sized for about 5 to 10 minutes of reading, with e-ink friendly pictures. Nothing downloads until you press Fetch.</li>
+<li><strong>My day.</strong> Read your agenda, cheat sheet and daily page on the reader without putting it to sleep.</li>
+<li><strong>I'm busy.</strong> A desk sign: pick a message and a time on the reader, and the sleep screen shows it to your colleagues. Desk mode shows nothing private, only your sign or "Available".</li>
 <li><strong>Send to reader.</strong> Upload an EPUB in the web admin page, then fetch it on the reader. It is saved in your Books folder. Books wait on the server for 7 days, then are deleted.</li>
 <li><strong>Web admin.</strong> A password protected page (<code>/admin</code>) to upload wallpapers, change the schedule and notes, send books, and see when the reader last fetched a picture.</li>
 <li><strong>Last good copy.</strong> If the weather or calendar cannot be loaded, the screen shows the last good copy and says how old it is.</li>
@@ -133,10 +135,19 @@ Then open <code>/admin</code> on the same address and log in.</li>
   "key": "YOUR-TOKEN"
 }</code></pre>
 The address must start with <code>https://</code> and must not end with a slash. In <code>device.json</code> in the same folder, <code>dest_dir</code> is the folder where books are saved (default <code>/Books</code>). Change it to match your library folder.</li>
+<li>Optional, for the agenda on the reader and the desk sign: copy <code>plugin/my-day</code> and <code>plugin/im-busy</code> to <code>/.crosspoint/plugins/</code>, and put a <code>config.json</code> (the same two values) in <strong>each</strong> folder.</li>
 <li>Restart the reader once, because new plugins are only noticed at start.</li>
 <li>Open File Transfer on the reader, open the address it shows in a browser, go to Settings, then Sleep screen. Enter your Worker address, your token and your city, pick a screen (Auto follows your schedule) and press Save.</li>
 </ol>
 <p>Today read and the sleep screen need Wi-Fi. A sleep screen needs a saved network and at least 20% battery. If a download fails, the old picture stays.</p>
+
+<h3 id="desk">Using My day and I'm busy</h3>
+<ul>
+<li><strong>My day:</strong> open a list and press <strong>Details</strong> to read. <strong>Fetch</strong> saves a book in <code>/MyDay</code> that you open from Browse Files. It uses the city and time zone set in <code>wrangler.toml</code>.</li>
+<li><strong>I'm busy:</strong> pick a message, then a time, press <strong>Fetch</strong> (the reader's name for the button; it applies your choice), then press the power button while on Wi-Fi.</li>
+<li><strong>Desk mode:</strong> On shows only your sign or "Available". Off turns the sign off and brings your schedule back.</li>
+<li>Edit the messages in <code>/admin</code>. The sign cannot change while the reader is asleep, and it keeps your lost-and-found footer, so colleagues will see it.</li>
+</ul>
 
 <h2 id="vercel">Vercel</h2>
 <div class="warn"><p><strong>This project only works on Cloudflare.</strong> It cannot be deployed to Vercel as it is.</p></div>
@@ -175,7 +186,9 @@ The address must start with <code>https://</code> and must not end with a slash.
 <details><summary><code>npx</code> does not run on Windows PowerShell</summary>
 <p>Use <code>npx.cmd</code> instead.</p></details>
 <details><summary>Where can I see what the reader last fetched?</summary>
-<p>In <code>/admin</code>, the "Last update" box. On the reader, open Plugins, Today read, Sleep screen status.</p></details>
+<p>In <code>/admin</code>, the "Last update" box. On the reader, open Plugins, My day, Sleep screen status.</p></details>
+<details><summary>The reader shows "Loading" for a while before sleeping</summary>
+<p>Without Wi-Fi the reader tries to connect for about 10 seconds before it draws the sleep screen. This is set by the firmware. Turning Plugins off in the reader avoids it while you are offline.</p></details>
 
 </main>
 

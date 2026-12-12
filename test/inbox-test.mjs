@@ -58,7 +58,7 @@ assert.deepEqual((await r.json()).items.map((i) => i.id), ['my-book', 'my-book-2
 // the reader's side (a few seconds later)
 clock += 5000;
 let l = await (await reader('/inbox/lists')).json();
-assert.deepEqual(l.lists, [{ id: 'inbox', title: 'Send to reader' }]);
+assert.deepEqual(l.lists, [{ id: 'inbox', title: 'Books waiting' }]);
 l = await (await reader('/inbox/list?list=inbox')).json();
 assert.equal(l.items.length, 2);
 assert.equal(l.items[0].title, 'My Book');

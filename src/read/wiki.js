@@ -195,7 +195,7 @@ export async function pickForList(list, dayNumber, { fetchImpl = fetch } = {}) {
     id: `${SITES[list.site].prefix}:${best.a.title}`,
     title: fileSafe(best.a.title).slice(0, 80),
     author: `${SITES[list.site].label} | ${minutes} min read`,
-    description: `${lead || cleanText(best.a.description)}\n\nThis is only a preview. Press Fetch to download the full article (about ${minutes} min read).`,
+    description: `${lead || cleanText(best.a.description)} | This is only a preview. Press Fetch to download the full article (about ${minutes} min read).`,
     minutes,
     term,
   };

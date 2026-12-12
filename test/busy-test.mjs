@@ -1,0 +1,143 @@
+// Busy sign, desk mode and the "My day" reader menu.
+import assert from 'node:assert/strict';
+import { sanitizeBusy, loadBusyConfig, saveBusyConfig, loadBusyState, currentSign, DEFAULT_MESSAGES } from '../src/busy.js';
+import { handleDay, dueText } from '../src/day.js';
+import { handleBusy } from '../src/busymenu.js';
+import { handleAdmin } from '../src/admin/handler.js';
+import { makeSession, COOKIE } from '../src/admin/auth.js';
+import { buildSvg } from '../src/render.js';
+
+class FakeKV {
+  constructor() { this.m = new Map(); }
+  async get(k, o) { const v = this.m.get(k); return v === undefined ? null : (o && o.type === 'json' ? JSON.parse(v) : v); }
+  async put(k, v) { this.m.set(k, v); }
+  async delete(k) { this.m.delete(k); }
+}
+const env = { WP_STORE: new FakeKV(), DEFAULT_TZ: 'Asia/Jakarta', ADMIN_PASSWORD: 'pw' };
+const now = new Date('2026-12-12T06:58:00Z'); // 13:58 in Jakarta
+const noNet = async () => { throw new Error('no network in this test'); };
+const day = (p, at = now) => handleDay(new Request('https://x.test' + p), env, new URL('https://x.test' + p), { now: at, fetchImpl: noNet });
+const busy = (p, at = now, init) => handleBusy(new Request('https://x.test' + p, init), env, new URL('https://x.test' + p), { now: at });
+const choices = async (list) => (await (await busy(`/busy/list?list=${list}`)).json()).items;
+const items = async (list, at) => (await (await day(`/day/list?list=${list}`, at)).json()).items;
+
+// validation
+assert.throws(() => sanitizeBusy({ messages: [{ label: '', icon: 'coffee' }] }), /heading/);
+assert.throws(() => sanitizeBusy({ messages: [{ label: 'X'.repeat(15), icon: 'coffee' }] }), /too long/);
+assert.throws(() => sanitizeBusy({ messages: [{ label: 'A', icon: 'nope' }] }), /icon/);
+assert.throws(() => sanitizeBusy({ messages: Array(9).fill({ label: 'A', icon: 'moon' }) }), /At most 8/);
+const ids = sanitizeBusy({ messages: [{ id: 'm2', label: 'A', icon: 'moon' }, { id: '', label: 'B', icon: 'book' }, { id: 'm2', label: 'C', icon: 'book' }] }).messages.map((m) => m.id);
+assert.equal(new Set(ids).size, 3);
+
+// defaults, nothing on the desk
+assert.equal((await loadBusyConfig(env)).messages.length, DEFAULT_MESSAGES.length);
+assert.equal(await currentSign(env, now, 'Asia/Jakarta'), null);
+
+// the My day menu
+const lists = await (await day('/day/lists')).json();
+assert.deepEqual(lists.lists.map((l) => l.title), ['Agenda', 'Cheat sheet', 'Daily', 'Sleep screen status']);
+assert.equal((await day('/day/list?list=zzz')).status, 404);
+assert.equal((await day('/day/list?list=busy')).status, 404);
+const agenda = await items('agenda');
+assert.deepEqual(agenda.map((i) => i.id), ['ag:today', 'ag:tomorrow']);
+assert.match(agenda[0].description, /Calendar not set up/);
+assert.match((await items('cheat'))[0].description, /Tasks not set up[\s\S]*Weather could not be loaded/);
+assert.equal((await items('daily')).length, 1);
+
+// the I'm busy menu: message first, then time
+const menu = await (await busy('/busy/lists')).json();
+assert.deepEqual(menu.lists.map((l) => l.title), ["I'm free", ...DEFAULT_MESSAGES.map((m) => m.label), 'Desk mode']);
+const times = await choices('m3');
+assert.deepEqual(times.map((i) => i.title), ['10 min', '20 min', '30 min', '40 min', '50 min', '1 hour', '2 hours', 'Until I turn it off']);
+assert.equal(times[0].author, 'Back around 14:08');
+assert.deepEqual((await choices('desk')).map((i) => i.title), ['On', 'Off']);
+assert.equal((await busy('/busy/list?list=m99')).status, 404);
+
+// Fetch sets the status; a HEAD must not
+assert.equal((await busy('/busy/file?id=m1:60', now, { method: 'HEAD' })).status, 405);
+assert.equal(await loadBusyState(env, now), null);
+let res = await busy('/busy/file?id=m1:60');
+assert.equal(res.status, 200);
+assert.equal(res.headers.get('Content-Type'), 'application/epub+zip');
+let sign = await currentSign(env, now, 'Asia/Jakarta');
+assert.equal(sign.screen, 'busy');
+assert.equal(sign.sign.label, 'BUSY');
+assert.equal(sign.sign.back, 'Back around 14:58');
+assert.equal(sign.sign.set, 'set at 13:58');
+assert.equal((await choices('free'))[0].author, 'Now: BUSY until 14:58');
+for (const bad of ['m99:10', 'm1:7', 'm1', 'm1:', 'x']) assert.equal((await busy('/busy/file?id=' + bad)).status, 404, bad);
+// it ends by itself
+assert.equal(await currentSign(env, new Date(now.getTime() + 61 * 60000), 'Asia/Jakarta'), null);
+await busy('/busy/file?id=m2:0');
+assert.equal((await currentSign(env, new Date(now.getTime() + 9e8), 'Asia/Jakarta')).sign.label, 'FOCUS');
+
+// desk mode: Available when no sign, never the normal screens
+await busy('/busy/file?id=desk:on');
+await busy('/busy/file?id=free');
+assert.equal((await currentSign(env, now, 'Asia/Jakarta')).screen, 'available');
+// off brings the schedule back, even with a sign on
+await busy('/busy/file?id=m1:30');
+await busy('/busy/file?id=desk:off');
+assert.equal((await loadBusyConfig(env)).deskMode, false);
+assert.equal((await loadBusyConfig(env)).messages.length, DEFAULT_MESSAGES.length);
+assert.equal(await currentSign(env, now, 'Asia/Jakarta'), null);
+await busy('/busy/file?id=m1:60');
+sign = await currentSign(env, now, 'Asia/Jakarta');
+await saveBusyConfig(env, { deskMode: true, messages: DEFAULT_MESSAGES });
+// storage trouble must not reveal anything
+const broken = { WP_STORE: { get: async () => { throw new Error('down'); } } };
+assert.equal((await currentSign(broken, now, 'Asia/Jakarta')).screen, 'available');
+assert.equal(await currentSign({}, now, 'Asia/Jakarta'), null);
+
+// the picture
+const svg = buildSvg({ screen: 'busy', width: 528, height: 792, now, tz: 'Asia/Jakarta', lang: 'en', sign: sign.sign, agenda: { events: [{ title: 'SECRET' }] } });
+assert.match(svg, />BUSY</);
+assert.match(svg, />Back around 14:58</);
+assert.doesNotMatch(svg, /SECRET/);
+
+// admin API
+const cookie = `${COOKIE}=${await makeSession('pw')}`;
+const admin = (path, init = {}) => handleAdmin(new Request('https://x.test' + path, { ...init, headers: { Cookie: cookie, ...(init.headers || {}) } }), env, new URL('https://x.test' + path), { coreSource: '', appSource: '' });
+let j = await (await admin('/admin/api/busy')).json();
+assert.equal(j.config.deskMode, true);
+assert.ok(j.icons.includes('coffee'));
+assert.equal((await admin('/admin/api/busy', { method: 'PUT', body: '{}' })).status, 403);
+assert.equal((await admin('/admin/api/busy', { method: 'PUT', headers: { 'X-Admin': '1' }, body: '{}' })).status, 400);
+j = await (await admin('/admin/api/busy', { method: 'PUT', headers: { 'X-Admin': '1' }, body: JSON.stringify({ deskMode: false, messages: [{ label: 'GONE', note: '', icon: 'book', }] }) })).json();
+assert.equal(j.config.messages.length, 1);
+await busy('/busy/file?id=m1:0');
+j = await (await admin('/admin/api/busy')).json();
+assert.equal(j.now.label, 'GONE');
+assert.equal(j.now.back, '');
+j = await (await admin('/admin/api/busy/state', { method: 'DELETE', headers: { 'X-Admin': '1' } })).json();
+assert.equal(j.now, null);
+assert.match(await (await admin('/admin')).text(), /id="savebusy"/);
+
+for (const list of ['free', 'm1', 'desk']) for (const i of await choices(list)) assert.doesNotMatch(i.description, /[\r\n]/);
+// the reader shows a newline as a broken character, so descriptions are one line
+for (const list of ['agenda', 'cheat', 'daily', 'status']) {
+  for (const i of await items(list)) {
+    assert.doesNotMatch(i.description, /[\r\n]/);
+    assert.equal(i.html, undefined);
+    // the Details screen gets the same text as HTML with headings and line breaks
+    assert.equal(i.details_format, 'html');
+    const res = await day(i.details_url.replace('{cfg.server}', '').replace('{cfg.key}', 'k'));
+    assert.equal(res.status, 200);
+    assert.match(res.headers.get('Content-Type'), /text\/html/);
+    assert.match(await res.text(), /^(<h3>[^<]+<\/h3>)?<p>/);
+  }
+}
+// cheat sheet, today's agenda and daily start with a picture page; a drawing failure still gives the text
+const fetched = async (id, renderPng) => Buffer.from(await (await handleDay(new Request('https://x.test/day/file?id=' + id), env, new URL('https://x.test/day/file?id=' + id), { now, fetchImpl: noNet, renderPng })).arrayBuffer());
+for (const id of ['ch', 'da', 'ag:today']) assert.ok((await fetched(id, async (s, w) => { assert.match(s, /<svg/); assert.equal(w, 528); return new Uint8Array([1, 2, 3]); })).includes('OEBPS/page.png'), id);
+assert.ok(!(await fetched('ag:tomorrow', async () => new Uint8Array([1]))).includes('page.png'));
+assert.ok(!(await fetched('ch', async () => { throw new Error('boom'); })).includes('page.png'));
+
+assert.equal(dueText('2026-12-05', '2026-12-12'), '7 days overdue');
+assert.equal(dueText('2026-12-11', '2026-12-12'), '1 day overdue');
+assert.equal(dueText('2026-12-12', '2026-12-12'), 'due today');
+assert.equal(dueText('2026-12-13', '2026-12-12'), 'due tomorrow');
+assert.equal(dueText('2027-01-04', '2026-12-12'), 'due Mon 4 Jan');
+assert.equal(dueText('', '2026-12-12'), 'no deadline');
+
+console.log('busy: all assertions passed');

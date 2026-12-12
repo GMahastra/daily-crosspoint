@@ -33,6 +33,9 @@ import { WALLPAPERS } from '../generated/wallpapers.js';
 import { pickWallpaper, overlayPhoto } from './wallpaper.js';
 import { encodePngGray } from './png.js';
 import { handleRead } from './read/index.js';
+import { handleDay } from './day.js';
+import { handleBusy } from './busymenu.js';
+import { currentSign, signFor, AVAILABLE_SIGN } from './busy.js';
 import { handleInbox } from './inbox.js';
 import { recordStatus } from './status.js';
 import { handleAdmin } from './admin/index.js';
@@ -47,6 +50,13 @@ const NEEDS_AGENDA = new Set(['agenda', 'tasks', 'cheat']);
 let wasmReady;
 const ensureWasm = () => (wasmReady ??= initWasm(resvgWasm));
 const fonts = () => [interRegular, interBold, interExtraBold].map((b) => new Uint8Array(b));
+
+// The picture page of a "My day" book.
+async function renderPng(svg, width, height) {
+  await ensureWasm();
+  const { indices } = rasterize({ Resvg, svg, fonts: fonts(), width, height });
+  return encodePngGray(width, height, indices);
+}
 
 function text(status, body) {
   return new Response(body, { status, headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' } });
@@ -100,6 +110,8 @@ export default {
     // Today read menu (Wikipedia / Wikivoyage articles for the reader's Plugins menu)
     if (url.pathname.startsWith('/read/')) return handleRead(request, env, url);
     if (url.pathname.startsWith('/inbox/')) return handleInbox(request, env, url);
+    if (url.pathname.startsWith('/day/')) return handleDay(request, env, url, { renderPng });
+    if (url.pathname.startsWith('/busy/')) return handleBusy(request, env, url);
 
     const demo = q.get('demo') === '1';
     const fmt = ['bmp', 'png', 'svg'].includes(q.get('fmt')) ? q.get('fmt') : 'bmp';
@@ -107,9 +119,17 @@ export default {
 
     // Edge cache for real BMP requests (keyed by the full URL, so per-location, per-screen, per-key).
     // (Cloudflare does not cache on *.workers.dev hostnames; there this is simply a harmless miss.)
+    // Desk sign (busy status or desk mode): checked before any cache, so a change is never hidden by an older picture.
+    const signTz = validTz(q.get('tz') || env.DEFAULT_TZ || 'Asia/Jakarta', 'Asia/Jakarta');
+    let desk = !demo && fmt === 'bmp' ? await currentSign(env, new Date(), signTz) : null;
+    if (demo && (q.get('screen') === 'busy' || q.get('screen') === 'available')) { // sample preview
+      const t = Date.now();
+      desk = { screen: q.get('screen'), sign: q.get('screen') === 'available' ? AVAILABLE_SIGN : signFor({ label: 'BUSY', note: 'Deep in something. Message me.', icon: q.get('icon') || 'coffee', setAt: t, until: t + 3600000 }, signTz) };
+    }
+
     const cache = caches.default;
     const cacheKey = new Request(url.toString(), { method: 'GET' });
-    if (!demo && fmt === 'bmp') {
+    if (!desk && !demo && fmt === 'bmp') {
       try {
         const hit = await cache.match(cacheKey);
         if (hit) return hit;
@@ -131,6 +151,19 @@ export default {
       if (demo && q.get('now')) {
         const t = new Date(q.get('now'));
         if (!Number.isNaN(t.getTime())) now = t;
+      }
+
+      if (desk) {
+        const svg = buildSvg({ screen: desk.screen, width, height, now, tz, lang, sign: desk.sign, owner: { en: String(env.OWNER_EN || ''), id: String(env.OWNER_ID || '') } });
+        const headers = { 'X-Screen': desk.screen, 'Cache-Control': 'no-store, no-transform' };
+        if (fmt === 'svg') return new Response(svg, { headers: { ...headers, 'Content-Type': 'image/svg+xml' } });
+        await ensureWasm();
+        const { indices, png } = rasterize({ Resvg, svg, fonts: fonts(), width, height });
+        const body = fmt === 'png' ? png() : bpp === 8 ? encodeBmp8(width, height, indices) : encodeBmp2(width, height, indices);
+        if (!demo && fmt === 'bmp') {
+          ctx.waitUntil(recordStatus(env, { at: new Date().toISOString(), screen: desk.screen, wallpaper: '', device, ms: Date.now() - started, weather: 'none', calendar: 'none', tasks: 'none' }));
+        }
+        return new Response(body, { headers: { ...headers, 'Content-Type': fmt === 'png' ? 'image/png' : 'image/bmp', 'Content-Length': String(body.byteLength) } });
       }
 
       // Settings saved on /admin win over wrangler.toml (anything not saved there falls back to it).

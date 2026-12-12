@@ -1,0 +1,31 @@
+{
+  "title": "My day",
+  "description": "Agenda, tasks and weather.",
+  "version": "1.2.1",
+  "config": {
+    "file": "config.json"
+  },
+  "browse": {
+    "format": "json",
+    "url": "{cfg.server}/day/list?list={list_id_enc}&key={cfg.key}",
+    "items": "items",
+    "fields": {
+      "title": "title",
+      "author": "author",
+      "id": "id",
+      "description": "description",
+      "details_url": "details_url",
+      "details_format": "details_format"
+    },
+    "page_size": 8,
+    "lists_url": "{cfg.server}/day/lists?key={cfg.key}",
+    "lists_items": "lists",
+    "lists_fields": { "title": "title", "id": "id" }
+  },
+  "download": {
+    "url": "{cfg.server}/day/file?id={id_enc}&key={cfg.key}",
+    "method": "GET",
+    "dest_dir": "/MyDay",
+    "filename": "[MyDay] {list_id}.epub"
+  }
+}
