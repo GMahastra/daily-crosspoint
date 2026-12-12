@@ -1,0 +1,8 @@
+{
+  "name": "daily-sleep-screen-plugin-tests",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": { "test": "node plugin-test.mjs" },
+  "devDependencies": { "jsdom": "^26.0.0" }
+}

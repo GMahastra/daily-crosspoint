@@ -1,0 +1,23 @@
+{
+  "name": "crosspoint-daily",
+  "version": "2.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Cloudflare Worker that renders sleep screens (daily, agenda, tasks, wallpaper, cheat sheet) as 2-bit BMP for CrossPoint (Xteink X3/X4).",
+  "scripts": {
+    "fonts": "node scripts/copy-fonts.mjs",
+    "assets": "node scripts/copy-fonts.mjs && node scripts/prepare-wallpapers.mjs",
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "test": "node scripts/copy-fonts.mjs && node scripts/prepare-wallpapers.mjs && node test/ics-test.mjs && node test/data-test.mjs && node test/weather-test.mjs && node test/wallpaper-test.mjs && node test/read-test.mjs && node test/images-test.mjs && node test/inbox-test.mjs && node test/status-test.mjs && node test/cache-test.mjs && node test/render-test.mjs && node test/admin-test.mjs"
+  },
+  "dependencies": {
+    "@resvg/resvg-wasm": "^2.6.2",
+    "fast-png": "^8.0.0",
+    "jpeg-js": "^0.4.4"
+  },
+  "devDependencies": {
+    "@expo-google-fonts/inter": "^0.4.0",
+    "wrangler": "^4.0.0"
+  }
+}

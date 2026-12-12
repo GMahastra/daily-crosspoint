@@ -1,0 +1,9 @@
+{
+  "server": "https://crosspoint-daily.YOUR-NAME.workers.dev",
+  "key": "none",
+  "city": "Jakarta",
+  "lat": "-6.2088",
+  "lon": "106.8456",
+  "device": "x3",
+  "screen": "auto"
+}

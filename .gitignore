@@ -1,0 +1,7 @@
+node_modules/
+fonts/
+.wrangler/
+.dev.vars
+test-output/
+*.zip
+generated/

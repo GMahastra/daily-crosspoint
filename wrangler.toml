@@ -1,0 +1,87 @@
+name = "crosspoint-daily"
+main = "src/index.js"
+compatibility_date = "2025-06-01"
+
+# Before every dev/deploy/build: copy the Inter fonts, and convert the pictures in ./wallpapers.
+[build]
+command = "node scripts/copy-fonts.mjs && node scripts/prepare-wallpapers.mjs"
+
+# Fonts and converted wallpapers are bundled as raw bytes. (The resvg .wasm file is handled by wrangler.)
+[[rules]]
+type = "Data"
+globs = ["**/*.ttf", "**/*.bin"]
+fallthrough = true
+
+# Served as plain text: the picture maths + script of the admin page, and the public privacy page.
+[[rules]]
+type = "Text"
+globs = ["**/*.browser.js", "**/*.html"]
+fallthrough = true
+
+# Wallpapers uploaded from the /admin page live here (the ones in ./wallpapers are built in).
+[[kv_namespaces]]
+binding = "WP_STORE"
+id = "PASTE-YOUR-KV-NAMESPACE-ID-HERE"
+
+[vars]
+# ---- Defaults used when the reader does not send a value (the plugin normally sends them) ----
+DEFAULT_CITY = "Jakarta"
+DEFAULT_LAT = "-6.2088"
+DEFAULT_LON = "106.8456"
+DEFAULT_TZ = "Asia/Jakarta"
+DEVICE = "x3"
+
+# ---- Which screen? one of: auto, cheat, daily, agenda, tasks, wallpaper ----
+# "auto" follows SCHEDULE below. The plugin can override this per reader.
+DEFAULT_SCREEN = "auto"
+
+# SCHEDULE for auto mode. Comma separated rules, first match wins:
+#   [days@]START-END:screen        hours are local time, START inclusive, END exclusive, 21-5 wraps midnight
+#   days: mon,tue,wed,thu,fri,sat,sun, or weekdays / weekend (joined with +, e.g. sat+sun)
+# If nothing matches, "daily" is used.
+SCHEDULE = "weekend@0-24:wallpaper,5-11:cheat,11-17:agenda,17-21:tasks,21-5:wallpaper"
+
+# ---- Owner message shown at the bottom of EVERY screen (lost-and-found) ----
+# Up to 2 lines per language, separated by |. English is bold, Indonesian is smaller.
+# These two lines are only an example. If your repo is public, anyone can read what you write here: delete them
+# and add OWNER_EN / OWNER_ID as secrets in the Cloudflare dashboard instead (or keep your repo private).
+OWNER_EN = "This device belongs to Alex Example, if found call +00 000 000 0000|Reward for whoever returns it"
+OWNER_ID = ""
+
+# ---- Wallpaper screen: your own pictures live in the ./wallpapers folder of this repo ----
+# WALLPAPER_ROTATE: day (one picture per day), 6h, hour, or none (always the first one).
+# WALLPAPER: show one picture only, by file name without extension, e.g. "beach". Empty = rotate.
+WALLPAPER_ROTATE = "day"
+WALLPAPER = ""
+
+# ---- Today read menu (Home > Plugins > Today read on the reader) ----
+# One list per line:  Title | wikipedia or wikivoyage | term; term; term
+# Each list suggests ONE article per day, worth about 5 to 10 minutes of reading. The terms are shuffled day by day
+# (every term is used once before any repeats). Nothing is downloaded until you pick the article on the reader.
+# Edit freely: these are starting points, not a profile of you.
+# How many pictures to put in an article (0 to 6). They are converted to 4 gray levels for e-ink. 0 = text only.
+READ_IMAGES = "3"
+READ_LISTS = """
+Logistics and supply chain | wikipedia | supply chain management; cold chain; freight transport; warehouse management; reverse logistics; last mile delivery; vehicle routing problem; inventory management
+Ships and ports | wikipedia | container ship; seaport; maritime transport; naval architecture; shipbuilding; ship stability; Panama Canal; bulk carrier
+Economics and investing | wikipedia | stock market; inflation; economic history; value investing; index fund; monetary policy; behavioral economics
+History and science | wikipedia | history of technology; Industrial Revolution; scientific revolution; history of navigation; engineering disaster; physics
+Gaming | wikipedia | video game design; history of video games; game theory; esports; game engine
+Travel guides | wikivoyage | Vietnam; Japan; Tokyo; Hanoi; Osaka; Kyoto; Ho Chi Minh City
+"""
+
+# ---- Your own text lines (daily + cheat sheet). Separate lines with | ----
+NOTES = ""
+
+# ---- Google Calendar API (optional, needs the OAuth secrets below). Calendar ids, comma separated. ----
+# Leave empty to read calendars from ICS links (secret CAL_ICS_URLS) instead.
+GOOGLE_CALENDAR_IDS = ""
+
+# ---- Secrets (do NOT put them here). Set in Cloudflare dashboard > Worker > Settings > Variables and
+# Secrets, type "Secret", or with `npx wrangler secret put NAME`:
+#   TOKEN                 access key for your Worker URL (recommended)
+#   ADMIN_PASSWORD        password for the /admin page (upload wallpapers from the web)
+#   CAL_ICS_URLS          one or more ICS links (Outlook published calendar, Google "secret address in iCal
+#                         format"), separated by spaces, commas or new lines
+#   GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, GOOGLE_REFRESH_TOKEN
+#                         only for Google Tasks (and optionally Google Calendar API)

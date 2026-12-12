@@ -1,0 +1,62 @@
+// Builds one screen as an SVG string at exact device resolution.
+
+import { WHITE, localParts, footerSvg, footerHeight, footerBox } from './common.js';
+import { getStrings } from './i18n.js';
+import { dailySvg } from './screens/daily.js';
+import { agendaSvg } from './screens/agenda.js';
+import { tasksSvg } from './screens/tasks.js';
+import { wallpaperSvg } from './screens/wallpaper.js';
+import { cheatSvg } from './screens/cheat.js';
+
+export const SCREENS = {
+  daily: dailySvg,
+  agenda: agendaSvg,
+  tasks: tasksSvg,
+  wallpaper: wallpaperSvg,
+  cheat: cheatSvg,
+};
+
+export const MARGIN = 32;
+
+/**
+ * @param {object} o
+ * @param {string} o.screen   daily | agenda | tasks | wallpaper | cheat
+ * @param {number} o.width
+ * @param {number} o.height
+ * @param {Date} o.now
+ * @param {string} o.tz
+ * @param {string} o.lang
+ * @param {string} o.city
+ * @param {object|null} o.weather   result of fetchWeather(), or null
+ * @param {object|null} o.agenda    result of loadAgenda()
+ * @param {string[]} o.notes
+ * @param {{en?:string,id?:string}} o.owner   lost-and-found text shown at the bottom of every screen
+ * @param {number} o.wallpaperCount how many wallpapers exist (0 shows a hint on the wallpaper screen)
+ * @param {{weather?:boolean,calendar?:boolean,tasks?:boolean,notes?:boolean}} o.show sections to draw (default all)
+ */
+export function buildSvg({ screen = 'daily', width: W, height: H, now, tz, lang, city, weather = null, agenda = null, notes = [], owner = {}, wallpaperCount = 0, show = {}, stale = '' }) {
+  const S = getStrings(lang);
+  const d = localParts(now, tz);
+  const innerW = W - MARGIN * 2;
+  const ctx = {
+    W, H, S, lang, tz, d, city, weather, notes, owner, wallpaperCount, innerW, stale,
+    show: { weather: true, calendar: true, tasks: true, notes: true, ...show }, // which sections to draw (cheat, daily)
+    boxed: screen === 'wallpaper',
+    agenda: agenda || { events: [], tasks: [], calendar: 'off', tasksStatus: 'off', todayStart: 0, tomorrowStart: 0, endStart: 0, todayYmd: '' },
+    nowMs: now.getTime(),
+    Y: (v) => Math.round((v * H) / 792), // daily layout is authored for 528x792
+    bottom: H - footerHeight(owner) - 8,
+  };
+  const body = (SCREENS[screen] || dailySvg)(ctx);
+
+  return [
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="Inter">`,
+    `<rect width="${W}" height="${H}" fill="${WHITE}"/>`,
+    body,
+    footerSvg(ctx),
+    '</svg>',
+  ].join('\n');
+}
+
+export { footerBox };
+export { esc, textWidth, wrapLines, localParts } from './common.js';

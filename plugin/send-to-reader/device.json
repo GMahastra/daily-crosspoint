@@ -1,0 +1,29 @@
+{
+  "title": "Send to reader",
+  "description": "Books waiting for you. Upload them at your Worker's /admin page (Send to reader).",
+  "version": "1.0.0",
+  "config": {
+    "file": "config.json"
+  },
+  "browse": {
+    "format": "json",
+    "url": "{cfg.server}/inbox/list?list={list_id_enc}&key={cfg.key}",
+    "items": "items",
+    "fields": {
+      "title": "title",
+      "author": "author",
+      "id": "id",
+      "description": "description"
+    },
+    "page_size": 8,
+    "lists_url": "{cfg.server}/inbox/lists?key={cfg.key}",
+    "lists_items": "lists",
+    "lists_fields": { "title": "title", "id": "id" }
+  },
+  "download": {
+    "url": "{cfg.server}/inbox/file?id={id_enc}&key={cfg.key}",
+    "method": "GET",
+    "dest_dir": "/Books",
+    "filename": "{title}.epub"
+  }
+}

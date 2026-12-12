@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Daily Crosspoint</title>
+<meta name="description" content="A daily sleep screen, daily reading and book delivery for CrossPoint e-readers (Xteink X3 and X4), running on your own Cloudflare Worker. Includes a step by step deploy guide.">
+<style>
+:root{--bg:#fff;--fg:#1a1a1a;--muted:#4d4d4d;--line:#c9c9c9;--card:#f5f5f2;--link:#0b4f9c;--accent:#14532d;--code:#eceae4;--warn-bg:#fff4d6;--warn-line:#8a5a00;--focus:#0b4f9c}
+@media (prefers-color-scheme:dark){:root{--bg:#121212;--fg:#ececec;--muted:#b8b8b8;--line:#3d3d3d;--card:#1b1b1b;--link:#8ec1ff;--accent:#7bd89a;--code:#222;--warn-bg:#2b2410;--warn-line:#e3b341;--focus:#8ec1ff}}
+*{box-sizing:border-box}
+html{font-size:100%;scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{margin:0;background:var(--bg);color:var(--fg);font:1.0625rem/1.65 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.skip{position:absolute;left:-999px;top:0;background:var(--fg);color:var(--bg);padding:.75rem 1rem;z-index:10}
+.skip:focus{left:0}
+a{color:var(--link);text-underline-offset:.15em}
+a:focus-visible,summary:focus-visible,pre:focus-visible{outline:3px solid var(--focus);outline-offset:2px;border-radius:2px}
+.wrap{max-width:46rem;margin:0 auto;padding:0 1.25rem 4rem}
+header.hero{padding:3rem 0 1.5rem;border-bottom:1px solid var(--line)}
+h1{font-size:clamp(2rem,6vw,2.75rem);line-height:1.15;margin:0 0 .75rem;letter-spacing:-.02em}
+.lede{font-size:1.2rem;color:var(--muted);margin:0}
+nav.toc{margin:1.5rem 0 0}
+nav.toc ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:.5rem}
+nav.toc a{display:inline-block;padding:.6rem .9rem;min-height:2.75rem;border:1px solid var(--line);border-radius:.5rem;text-decoration:none;background:var(--card)}
+h2{font-size:1.65rem;line-height:1.25;margin:3rem 0 .75rem;padding-top:.5rem}
+h3{font-size:1.2rem;margin:2rem 0 .5rem}
+p,ul,ol{margin:.75rem 0}
+li{margin:.4rem 0}
+code{background:var(--code);padding:.1em .35em;border-radius:.3rem;font:.92em ui-monospace,SFMono-Regular,Consolas,monospace;overflow-wrap:anywhere}
+pre{background:var(--code);padding:1rem;border-radius:.5rem;overflow-x:auto;margin:.75rem 0;border:1px solid var(--line)}
+pre code{background:none;padding:0;overflow-wrap:normal;white-space:pre}
+.note,.warn{border-left:5px solid var(--accent);background:var(--card);padding:.75rem 1rem;border-radius:.25rem;margin:1rem 0}
+.warn{border-color:var(--warn-line);background:var(--warn-bg)}
+.note p:first-child,.warn p:first-child{margin-top:0}.note p:last-child,.warn p:last-child{margin-bottom:0}
+table{border-collapse:collapse;width:100%;margin:1rem 0;font-size:1rem}
+caption{text-align:left;font-weight:600;padding-bottom:.5rem}
+th,td{border:1px solid var(--line);padding:.55rem .7rem;text-align:left;vertical-align:top}
+th{background:var(--card)}
+.tablewrap{overflow-x:auto}
+details{border:1px solid var(--line);border-radius:.5rem;padding:.25rem 1rem;margin:.75rem 0;background:var(--card)}
+summary{cursor:pointer;font-weight:600;padding:.6rem 0;min-height:2.75rem}
+footer{border-top:1px solid var(--line);margin-top:3rem;padding-top:1.25rem;color:var(--muted);font-size:.95rem}
+.steps{counter-reset:s;list-style:none;padding:0}
+.steps>li{counter-increment:s;position:relative;padding-left:3rem;margin:1.25rem 0}
+.steps>li::before{content:counter(s);position:absolute;left:0;top:.05rem;width:2.1rem;height:2.1rem;border-radius:50%;background:var(--accent);color:var(--bg);font-weight:700;display:grid;place-items:center}
+@media (forced-colors:active){.steps>li::before{border:1px solid CanvasText}}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to main content</a>
+<div class="wrap">
+<header class="hero">
+<h1>Daily Crosspoint</h1>
+<p class="lede">A fresh sleep screen, one article to read each day, and book delivery for your CrossPoint e-reader (Xteink X3 and X4). It runs on your own Cloudflare Worker, so your calendar, tasks and files stay in your own account.</p>
+<nav class="toc" aria-label="Page sections"><ul>
+<li><a href="#what">What it does</a></li>
+<li><a href="#cloudflare">Deploy on Cloudflare</a></li>
+<li><a href="#reader">Set up the reader</a></li>
+<li><a href="#vercel">Vercel</a></li>
+<li><a href="#free">Free plan?</a></li>
+<li><a href="#safety">Keep it safe</a></li>
+<li><a href="#help">Troubleshooting</a></li>
+</ul></nav>
+</header>
+
+<main id="main" tabindex="-1">
+
+<h2 id="what">What it does</h2>
+<ul>
+<li><strong>Sleep screen.</strong> Every time the reader goes to sleep it downloads a new picture: a cheat sheet (date, weather, calendar, tasks), an agenda, a task list, one of your own wallpapers, or a daily page. A schedule picks the screen by hour and weekday.</li>
+<li><strong>Today read.</strong> In the reader's Plugins menu, each topic list suggests one Wikipedia or Wikivoyage article per day, sized for about 5 to 10 minutes of reading, with e-ink friendly pictures. Nothing downloads until you press Fetch.</li>
+<li><strong>Send to reader.</strong> Upload an EPUB in the web admin page, then fetch it on the reader. It is saved in your Books folder. Books wait on the server for 7 days, then are deleted.</li>
+<li><strong>Web admin.</strong> A password protected page (<code>/admin</code>) to upload wallpapers, change the schedule and notes, send books, and see when the reader last fetched a picture.</li>
+<li><strong>Last good copy.</strong> If the weather or calendar cannot be loaded, the screen shows the last good copy and says how old it is.</li>
+</ul>
+<div class="note"><p>This is an unofficial community project. It is not made by or affiliated with Xteink or the CrossPoint firmware. The plugin format may change between firmware releases. It was built and used on an Xteink X3. The X4 screen size is supported but has not been tried on a real X4.</p></div>
+
+<h2 id="cloudflare">Deploy on Cloudflare Workers</h2>
+<p><strong>You need:</strong> a free <a href="https://dash.cloudflare.com/sign-up">Cloudflare account</a>, <a href="https://nodejs.org/">Node.js</a> 20 or newer, and <a href="https://git-scm.com/">Git</a>. About 15 minutes.</p>
+<div class="note"><p>On Windows PowerShell, type <code>npx.cmd</code> instead of <code>npx</code>.</p></div>
+
+<ol class="steps">
+<li><strong>Get the code and install.</strong>
+<pre tabindex="0"><code>git clone https://github.com/GMahastra/daily-crosspoint.git
+cd daily-crosspoint
+npm install</code></pre></li>
+
+<li><strong>Log in to Cloudflare.</strong> A browser window opens so you can allow Wrangler.
+<pre tabindex="0"><code>npx wrangler login</code></pre></li>
+
+<li><strong>Create the storage.</strong> The Worker keeps wallpapers, settings, books and cached data in one Workers KV namespace.
+<pre tabindex="0"><code>npx wrangler kv namespace create WP_STORE</code></pre>
+Wrangler prints an <code>id</code>. Open <code>wrangler.toml</code> and replace <code>PASTE-YOUR-KV-NAMESPACE-ID-HERE</code> with it.</li>
+
+<li><strong>Make it yours.</strong> Still in <code>wrangler.toml</code>, set <code>DEFAULT_CITY</code>, <code>DEFAULT_LAT</code>, <code>DEFAULT_LON</code>, <code>DEFAULT_TZ</code> and <code>DEVICE</code> (<code>x3</code> or <code>x4</code>). Edit <code>SCHEDULE</code> (which screen at which hour), <code>READ_LISTS</code> (your reading topics) and the lost-and-found message <code>OWNER_EN</code> / <code>OWNER_ID</code>. Every setting has a comment above it.</li>
+
+<li><strong>Deploy.</strong>
+<pre tabindex="0"><code>npx wrangler deploy</code></pre>
+When it finishes it prints your address, like <code>https://crosspoint-daily.your-name.workers.dev</code>. Keep it.</li>
+
+<li><strong>Set your secrets.</strong> Each command asks you to type the value. Nothing is stored in your files.
+<pre tabindex="0"><code>npx wrangler secret put TOKEN
+npx wrangler secret put ADMIN_PASSWORD</code></pre>
+<code>TOKEN</code> is the access key the reader sends (use something long, such as 12 or more random characters). <code>ADMIN_PASSWORD</code> protects <code>/admin</code>. Optional: <code>CAL_ICS_URLS</code> (calendar links, separated by spaces) and, for Google Tasks, <code>GOOGLE_CLIENT_ID</code>, <code>GOOGLE_CLIENT_SECRET</code>, <code>GOOGLE_REFRESH_TOKEN</code>.</li>
+
+<li><strong>Check it.</strong> Open this in a browser, with your own address and token. You should see a sample screen with demo data.
+<pre tabindex="0"><code>https://YOUR-ADDRESS.workers.dev/?fmt=png&amp;screen=cheat&amp;demo=1&amp;key=YOUR-TOKEN</code></pre>
+Then open <code>/admin</code> on the same address and log in.</li>
+</ol>
+
+<h3 id="auto-deploy">Optional: deploy automatically from GitHub</h3>
+<details>
+<summary>Show the dashboard steps</summary>
+<ol>
+<li>Fork this repository to your own GitHub account. Make your fork <strong>private</strong> if you put personal text in <code>wrangler.toml</code>.</li>
+<li>Do steps 3 and 4 above in your fork (create the KV namespace and put its id in <code>wrangler.toml</code>).</li>
+<li>In the Cloudflare dashboard open Workers &amp; Pages, create a Worker and import your repository. Menu names change from time to time, so look for "Import a repository" or "Connect to Git".</li>
+<li>Set the build command to <code>npm install &amp;&amp; npm run assets</code> and the deploy command to <code>npx wrangler deploy</code>. Keep the Worker name <code>crosspoint-daily</code>, which must match <code>name</code> in <code>wrangler.toml</code>.</li>
+<li>Add the secrets under the Worker's Settings, Variables and Secrets, with type "Secret".</li>
+</ol>
+<p>From then on, every push to your main branch deploys the Worker.</p>
+</details>
+
+<h2 id="reader">Set up the reader</h2>
+<ol>
+<li>On the reader, turn on Plugins (Settings, Connectivity, Plugins). Set Sleep Screen to <strong>Custom</strong>, cover mode <strong>Fit</strong>, filter <strong>None</strong>. Join a Wi-Fi network at least once so the reader remembers it.</li>
+<li>Copy the folder <code>plugin/daily-sleep-screen</code> from this repository to the SD card at <code>/.crosspoint/plugins/daily-sleep-screen/</code>. This gives you the sleep screen and Today read.</li>
+<li>Optional, for books: copy <code>plugin/send-to-reader</code> to <code>/.crosspoint/plugins/send-to-reader/</code>. In that folder, copy <code>config.example.json</code> to <code>config.json</code> and fill in:
+<pre tabindex="0"><code>{
+  "server": "https://YOUR-ADDRESS.workers.dev",
+  "key": "YOUR-TOKEN"
+}</code></pre>
+The address must start with <code>https://</code> and must not end with a slash. In <code>device.json</code> in the same folder, <code>dest_dir</code> is the folder where books are saved (default <code>/Books</code>). Change it to match your library folder.</li>
+<li>Restart the reader once, because new plugins are only noticed at start.</li>
+<li>Open File Transfer on the reader, open the address it shows in a browser, go to Settings, then Sleep screen. Enter your Worker address, your token and your city, pick a screen (Auto follows your schedule) and press Save.</li>
+</ol>
+<p>Today read and the sleep screen need Wi-Fi. A sleep screen needs a saved network and at least 20% battery. If a download fails, the old picture stays.</p>
+
+<h2 id="vercel">Vercel</h2>
+<div class="warn"><p><strong>This project only works on Cloudflare.</strong> It cannot be deployed to Vercel as it is.</p></div>
+<p>The Worker depends on things that are specific to Cloudflare Workers: the Workers KV storage binding, the Workers runtime and its <code>wrangler</code> build (including a WebAssembly module for drawing the pictures). Vercel has no equivalent of these built in. Running it there would mean rewriting the storage layer and the entry point for a different platform, and nobody has built or tested that. Use the Cloudflare steps above. They work on Cloudflare's free plan, with the limits listed below.</p>
+
+<h2 id="free">Can the free plan run it?</h2>
+<p>Probably yes for one person and one reader, with one limit to watch. These are Cloudflare's published free plan limits, checked at the time of writing. They can change, so confirm on Cloudflare's pricing page.</p>
+<div class="tablewrap"><table>
+<caption>Cloudflare Workers Free plan limits that matter here</caption>
+<thead><tr><th scope="col">Limit</th><th scope="col">Free plan</th><th scope="col">What it means here</th></tr></thead>
+<tbody>
+<tr><th scope="row">Requests</th><td>100,000 per day</td><td>A reader asks a few times a day. This is far more than you need.</td></tr>
+<tr><th scope="row">KV reads</th><td>100,000 per day</td><td>Plenty.</td></tr>
+<tr><th scope="row">KV writes</th><td>1,000 per day</td><td>A sleep fetch makes a few small writes, so around 200 sleeps a day fit. Normal use is far below that.</td></tr>
+<tr><th scope="row">KV storage</th><td>1 GB</td><td>Far more than the 100 wallpapers the admin page allows.</td></tr>
+<tr><th scope="row">CPU time per request</th><td>10 ms</td><td>The one to watch, see below.</td></tr>
+</tbody></table></div>
+<div class="warn"><p><strong>The 10 ms CPU limit.</strong> Drawing a picture and converting article images are heavy for a Worker. On a laptop they took roughly 10 to 25 ms of CPU each, but the Cloudflare Workers runtime is not a laptop, and this has not been verified on the Free plan. Cloudflare allows an occasional request to go over, but if it goes over regularly the request fails with a "Worker exceeded CPU time limit" error (code 1102).</p>
+<p>If that happens: keep using the built-in caching (a repeat request within 5 minutes costs almost nothing), set <code>READ_IMAGES = "0"</code> in <code>wrangler.toml</code> to make articles text only, or move to the Workers Paid plan, where the limit is much higher.</p></div>
+
+<h2 id="safety">Keep it safe</h2>
+<ul>
+<li><strong>Never put passwords, tokens or calendar links in <code>wrangler.toml</code> or any file in the repository.</strong> Use <code>wrangler secret put</code>. The values in <code>wrangler.toml</code> are readable by anyone who can see the repository.</li>
+<li>The lost-and-found message (<code>OWNER_EN</code>, <code>OWNER_ID</code>) is plain text in <code>wrangler.toml</code>. If your repository is public, do not put a phone number there. Keep the repository private or set those two as secrets.</li>
+<li>Always set <code>TOKEN</code>. Without it anyone who finds your address can read your calendar and tasks.</li>
+<li>If you use Google Tasks, edit <code>src/privacy.html</code> first. It is a template with <code>YOUR NAME</code> and an example e-mail. Google's consent screen needs a public privacy page. Use read-only scopes only, and set the consent screen to "In production", otherwise the refresh token expires after 7 days.</li>
+</ul>
+
+<h2 id="help">Troubleshooting</h2>
+<details><summary>The reader says "Failed to fetch feed"</summary>
+<p>The plugin cannot reach your Worker. Check <code>config.json</code> on the SD card: the file must be named exactly <code>config.json</code>, <code>server</code> must start with <code>https://</code> with no slash at the end, and <code>key</code> must be your exact token. Then restart the reader or reopen the Plugins menu and press Retry.</p></details>
+<details><summary>The browser shows "Unauthorized"</summary>
+<p>The <code>key</code> in the address does not match your <code>TOKEN</code> secret. If you changed the token, change it in the reader's settings too.</p></details>
+<details><summary>The deploy says the KV namespace id is invalid</summary>
+<p>You have not replaced <code>PASTE-YOUR-KV-NAMESPACE-ID-HERE</code> in <code>wrangler.toml</code>. Run step 3 and paste the id it prints.</p></details>
+<details><summary><code>npx</code> does not run on Windows PowerShell</summary>
+<p>Use <code>npx.cmd</code> instead.</p></details>
+<details><summary>Where can I see what the reader last fetched?</summary>
+<p>In <code>/admin</code>, the "Last update" box. On the reader, open Plugins, Today read, Sleep screen status.</p></details>
+
+</main>
+
+<footer>
+<p>Weather: <a href="https://open-meteo.com/">Open-Meteo</a> (free, non-commercial use). Articles: <a href="https://www.wikipedia.org/">Wikipedia</a> and <a href="https://www.wikivoyage.org/">Wikivoyage</a>, licensed CC BY-SA. Font: Inter (SIL Open Font License). Drawing: resvg. Use at your own risk.</p>
+<p><a href="https://github.com/GMahastra/daily-crosspoint">Source code on GitHub</a></p>
+</footer>
+</div>
+</body>
+</html>
