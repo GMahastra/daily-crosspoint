@@ -24,4 +24,4 @@ npx wrangler secret put ADMIN_PASSWORD
 Never put secrets in `wrangler.toml`. Edit `src/privacy.html` (name and e-mail) before using Google Tasks.
 Licensed under the MIT License (see `LICENSE`). The Inter font keeps its own license (OFL).
 Unofficial project, not affiliated with Xteink or the CrossPoint firmware. Weather: Open-Meteo. Articles: Wikipedia
-and Wikivoyage (CC BY-SA). Font: Inter (OFL, see `LICENSE-Inter-OFL.txt`).
+and Wikivoyage (CC BY-SA). Font: Inter (OFL, see `INTER-FONT-OFL.txt`).
