@@ -7,13 +7,30 @@ import { localParts, addDays, ymd } from './common.js';
 
 const list = (s) => String(s || '').split(/[\s,]+/).map((x) => x.trim()).filter(Boolean);
 
-function dayStarts(now, tz) {
+export function dayStarts(now, tz) {
   const p = localParts(now, tz);
   const at = (n) => {
     const t = addDays(p.year, p.month, p.day, n);
     return zonedToUtc(t.y, t.m, t.d, 0, 0, 0, tz);
   };
   return { today: at(0), tomorrow: at(1), end: at(2), todayYmd: ymd(p.year, p.month, p.day) };
+}
+
+/** Every entry of the CAL_ICS_URLS secret, webcal:// rewritten to https://. */
+export const icsEntries = (env) => list(env.CAL_ICS_URLS).map((u) => u.replace(/^webcal:/i, 'https:'));
+
+/** Downloads one calendar link and returns its events in the window. `fresh` skips Cloudflare's 5 minute copy. */
+export async function readIcs(url, { tz, winStart, winEnd, fetchImpl = fetch, fresh = false }) {
+  const res = await fetchImpl(url, {
+    signal: AbortSignal.timeout(7000),
+    headers: { 'User-Agent': 'crosspoint-daily-sleep-screen' },
+    cf: fresh ? { cacheTtl: 0 } : { cacheTtl: 300, cacheEverything: true },
+  });
+  if (!res.ok) throw new Error(`ICS HTTP ${res.status}`);
+  const text = await res.text();
+  // a wrong link (a web page, a sign-in page) also answers 200; without this it looked like an empty calendar
+  if (!text.includes('BEGIN:VCALENDAR')) throw new Error('ICS link did not return a calendar');
+  return parseIcs(text, { tz, winStart, winEnd });
 }
 
 export async function loadAgenda({ env, tz, now, fetchImpl = fetch, needEvents = true, needTasks = true }) {
@@ -27,22 +44,13 @@ export async function loadAgenda({ env, tz, now, fetchImpl = fetch, needEvents =
   const jobs = [];
 
   if (needEvents) {
-    const icsUrls = list(env.CAL_ICS_URLS).map((u) => u.replace(/^webcal:/i, 'https:')).filter((u) => /^https:\/\//i.test(u));
+    const icsUrls = icsEntries(env).filter((u) => /^https:\/\//i.test(u));
     const calIds = String(env.GOOGLE_CALENDAR_IDS || '').split(',').map((x) => x.trim()).filter(Boolean);
     const useApi = calIds.length > 0 && googleConfigured(env);
     if (icsUrls.length || useApi) {
       result.calendar = 'ok';
       for (const url of icsUrls.slice(0, 5)) {
-        jobs.push((async () => {
-          const res = await fetchImpl(url, {
-            signal: AbortSignal.timeout(7000),
-            headers: { 'User-Agent': 'crosspoint-daily-sleep-screen' },
-            cf: { cacheTtl: 300, cacheEverything: true },
-          });
-          if (!res.ok) throw new Error(`ICS HTTP ${res.status}`);
-          const text = await res.text();
-          return parseIcs(text, { tz, winStart: w.today, winEnd: w.end });
-        })().then((ev) => { result.events.push(...ev); }, (err) => { console.warn('calendar source failed:', err && err.message); result.calendar = 'error'; }));
+        jobs.push(readIcs(url, { tz, winStart: w.today, winEnd: w.end, fetchImpl }).then((ev) => { result.events.push(...ev); }, (err) => { console.warn('calendar source failed:', String((err && err.message) || err).replace(/[a-z]+:\/\/\S+/gi, '[link]')); result.calendar = 'error'; }));
       }
       if (useApi) {
         jobs.push(fetchGoogleEvents({ env, calendarIds: calIds, tz, winStart: w.today, winEnd: w.end, fetchImpl })

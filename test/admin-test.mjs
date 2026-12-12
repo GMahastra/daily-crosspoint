@@ -155,6 +155,19 @@ assert.equal(await loadStored(env, '01-beach'), null);
   assert.equal(sanitizeSettings({ schedule: '' }).schedule, '', 'empty schedule allowed');
 }
 
+// ---- "Save settings" sends every field; only what differs from wrangler.toml is stored, so later edits there still apply
+{
+  const e2 = { ...env, WP_STORE: new FakeKV(), SCHEDULE: 'weekend@0-24:wallpaper,5-11:cheat', WALLPAPER_ROTATE: 'day', NOTES: 'a|b', READ_LISTS: '\nShips | wikipedia | seaport; bulk carrier\n' };
+  const save = async (body) => (await (await handleAdmin(new Request('https://w.example/admin/api/settings', { method: 'PUT', headers: { Cookie: cookie, 'X-Admin': '1' }, body: JSON.stringify(body) }), e2, new URL('https://w.example/admin/api/settings'), assets)).json()).settings;
+  const untouched = { mode: 'auto', schedule: 'weekend@0-24:wallpaper,5-11:cheat', sections: { cheat: { weather: true, calendar: true, tasks: true, notes: true }, daily: { weather: true, notes: true } }, notes: 'a\nb', readLists: 'Ships | wikipedia | seaport; bulk carrier', rotate: 'day', pin: '' };
+  assert.deepEqual(await save(untouched), {}, 'an unchanged form stores nothing');
+  assert.deepEqual(await save({ ...untouched, rotate: '6h' }), { rotate: '6h' });
+  assert.deepEqual(await save({ ...untouched, notes: '' }), { notes: '' }, 'clearing a default is a change');
+}
+
+// ---- the topics box can be reached from the top of the page
+assert.match(await (await call('/admin', authed())).text(), /<a href="#read-h">Topics<\/a>/);
+
 // ---- schedule from settings still works with pickScreen
 assert.equal(pickScreen('weekend@0-24:wallpaper,5-11:cheat', { weekday: 3, hour: '7' }), 'cheat');
 assert.equal(pickScreen('weekend@0-24:wallpaper,5-11:cheat', { weekday: 6, hour: '7' }), 'wallpaper');

@@ -5,6 +5,9 @@ Press Fetch and the book is saved to your Books folder, like any other book.
 
 ## Install
 
+If you use the "Sleep screen + Today read" plugin, copy this folder, then press Save on its card
+(Plugins page): it writes `config.json` here for you, and step 2 is not needed.
+
 1. Copy this folder to the SD card: `/.crosspoint/plugins/send-to-reader/`
 2. In that folder, copy `config.example.json` to `config.json` and fill in:
    - `server`: the same Worker address you use for the sleep screen
@@ -15,5 +18,5 @@ Press Fetch and the book is saved to your Books folder, like any other book.
 ## Notes
 
 - Only .epub files, up to 20 MB each.
-- A book waits on the server for 7 days, then is deleted. Once the reader has fetched it, it is
-  no longer listed.
+- A book waits on the server for 7 days, then is deleted. After a Fetch it stays in the list, marked
+  "Already fetched", so you can fetch it again if the download did not finish.

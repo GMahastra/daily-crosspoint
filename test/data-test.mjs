@@ -115,6 +115,17 @@ const google = { GOOGLE_CLIENT_ID: 'id', GOOGLE_CLIENT_SECRET: 'sec', GOOGLE_REF
   assert.equal(a.tasksStatus, 'error', 'bad refresh token is reported, not thrown');
 }
 
+// 3b) a link that answers with a web page (e.g. Outlook's HTML link instead of the ICS link) is a failed source,
+//     not an empty calendar
+{
+  const a = await loadAgenda({
+    env: { CAL_ICS_URLS: 'https://outlook.example/cal.ics https://outlook.example/page.html' }, tz: TZ, now: NOW,
+    fetchImpl: mockFetch({ 'page.html': () => new Response('<!doctype html><html><body>Calendar</body></html>', { status: 200 }) }),
+  });
+  assert.equal(a.calendar, 'error', 'a non-calendar answer is reported');
+  assert.deepEqual(a.events.map((e) => e.title), ['From Outlook', 'Tomorrow thing'], 'the good source still shows');
+}
+
 // 4) nothing configured
 {
   const a = await loadAgenda({ env: {}, tz: TZ, now: NOW, fetchImpl: mockFetch() });

@@ -65,7 +65,9 @@ Cloudflare only. It does not run on Vercel: it uses Workers KV and the Workers r
 7. **Check:** open `ADDRESS/?fmt=png&screen=cheat&demo=1&key=TOKEN` (they fill in the values themselves). A sample
    screen should appear. Then `ADDRESS/admin` should show a login page.
 8. **Calendar (optional):** get the iCal (ICS) link (Google: calendar settings, "Secret address in iCal format";
-   Outlook: publish the calendar and copy the ICS link), then `npx wrangler secret put CAL_ICS_URLS`.
+   Outlook: publish the calendar and copy the ICS link), then `npx wrangler secret put CAL_ICS_URLS`. Several links go
+   on one line with a space between them; Google's link does not include calendars subscribed inside Google. Check with
+   `ADDRESS/admin`, Calendar, "Check calendar sync".
 9. **Google Tasks (optional):**
    - Edit `src/privacy.html` with their name and e-mail, deploy again. It is served at `ADDRESS/privacy`.
    - Google Cloud Console: new project, enable Google Tasks API, OAuth consent screen External, privacy policy
@@ -76,8 +78,9 @@ Cloudflare only. It does not run on Vercel: it uses Workers KV and the Workers r
    - `npx wrangler secret put` for `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REFRESH_TOKEN`.
 10. **Reader:** Settings, Connectivity, Plugins: Enabled. Sleep Screen: Custom, cover mode Fit, filter None. Join
     Wi-Fi once. Copy `plugin/daily-sleep-screen` to `/.crosspoint/plugins/daily-sleep-screen/`. Restart the reader.
-    Open File Transfer, open its address in a browser, Settings, Sleep screen, enter the Worker address, token and
-    city, choose a screen, Save.
+    Open File Transfer, open its address in a browser, Plugins, card "Sleep screen + Today read", enter the Worker
+    address, token and city, choose a screen, Save. Save also writes `config.json` for the plugins of steps 11 and 12
+    already on the card, so copy those folders first (or Save again) and skip making the files by hand.
 11. **Send to reader (optional):** copy `plugin/send-to-reader` to `/.crosspoint/plugins/send-to-reader/`, copy
     `config.example.json` to `config.json`, set `server` (https, no trailing slash) and `key` (the token). Books are
     saved to `/Books` (`dest_dir` in `device.json`). Restart the reader. Upload an EPUB (up to 20 MB) at
@@ -86,15 +89,17 @@ Cloudflare only. It does not run on Vercel: it uses Workers KV and the Workers r
 12. **My day and I'm busy (optional):** copy `plugin/my-day` and `plugin/im-busy` to `/.crosspoint/plugins/`, put a
     `config.json` in each folder (same `server` and `key`), restart the reader. My day: agenda, cheat sheet, daily page
     and sleep screen status; **Details** shows the text, **Fetch** saves a book in `/MyDay` to open from Browse Files.
-    I'm busy: pick a message, then a time, press **Fetch** (it applies the choice), then press the power button while
-    on Wi-Fi. Desk mode On shows only the busy sign or "Available"; Off turns the sign off and restores the schedule.
+    I'm busy: pick a message, then a time, press **Fetch** (it applies the choice), then press the power button (the
+    reader turns Wi-Fi on itself). Desk mode On shows only the busy sign or "Available"; Off turns the sign off and restores the schedule.
     Messages are edited at `ADDRESS/admin`. The sign keeps the `OWNER_EN` / `OWNER_ID` footer.
 
 ### Troubleshooting
 
 - **"Failed to fetch feed"**: `config.json` missing or wrong name, address without `https://` or with a trailing
   slash, wrong token. Restart the reader and press Retry.
-- **"Unauthorized"**: the key does not match the `TOKEN` secret.
+- **"Unauthorized" or "Wrong key: check config.json"**: the key does not match the `TOKEN` secret.
+- **"Too many requests"**: wait a minute.
+- **After auto-sleep the old page stays with a moon icon**: reader Settings, Display, Quick Resume on Timeout: Off.
 - **"Loading" for about 10 seconds before sleep**: there is no Wi-Fi and the reader tries to connect first. This is
   firmware behaviour; turning Plugins off in the reader avoids it while offline.
 - **Deploy rejects the KV id**: step 3 id not pasted into `wrangler.toml`.

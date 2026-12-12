@@ -138,14 +138,14 @@ Then open <code>/admin</code> on the same address and log in.</li>
 The address must start with <code>https://</code> and must not end with a slash. In <code>device.json</code> in the same folder, <code>dest_dir</code> is the folder where books are saved (default <code>/Books</code>). Change it to match your library folder.</li>
 <li>Optional, for the agenda on the reader and the desk sign: copy <code>plugin/my-day</code> and <code>plugin/im-busy</code> to <code>/.crosspoint/plugins/</code>, and put a <code>config.json</code> (the same two values) in <strong>each</strong> folder.</li>
 <li>Restart the reader once, because new plugins are only noticed at start.</li>
-<li>Open File Transfer on the reader, open the address it shows in a browser, go to Settings, then Sleep screen. Enter your Worker address, your token and your city, pick a screen (Auto follows your schedule) and press Save.</li>
+<li>Open File Transfer on the reader, open the address it shows in a browser, go to Plugins, card "Sleep screen + Today read". Enter your Worker address, your token and your city, pick a screen (Auto follows your schedule) and press Save. Save also writes <code>config.json</code> for the other plugins of this project that are already on the card, so if you copied their folders you can skip making those files by hand.</li>
 </ol>
 <p>Today read and the sleep screen need Wi-Fi. A sleep screen needs a saved network and at least 20% battery. If a download fails, the old picture stays.</p>
 
 <h3 id="desk">Using My day and I'm busy</h3>
 <ul>
 <li><strong>My day:</strong> open a list and press <strong>Details</strong> to read. <strong>Fetch</strong> saves a book in <code>/MyDay</code> that you open from Browse Files. It uses the city and time zone set in <code>wrangler.toml</code>.</li>
-<li><strong>I'm busy:</strong> pick a message, then a time, press <strong>Fetch</strong> (the reader's name for the button; it applies your choice), then press the power button while on Wi-Fi.</li>
+<li><strong>I'm busy:</strong> pick a message, then a time, press <strong>Fetch</strong> (the reader's name for the button; it applies your choice), then press the power button. The reader turns Wi-Fi on by itself; it needs a saved network and at least 20% battery.</li>
 <li><strong>Desk mode:</strong> On shows only your sign or "Available". Off turns the sign off and brings your schedule back.</li>
 <li>Edit the messages in <code>/admin</code>. The sign cannot change while the reader is asleep, and it keeps your lost-and-found footer, so colleagues will see it.</li>
 </ul>
@@ -180,7 +180,11 @@ The address must start with <code>https://</code> and must not end with a slash.
 <h2 id="help">Troubleshooting</h2>
 <details><summary>The reader says "Failed to fetch feed"</summary>
 <p>The plugin cannot reach your Worker. Check <code>config.json</code> on the SD card: the file must be named exactly <code>config.json</code>, <code>server</code> must start with <code>https://</code> with no slash at the end, and <code>key</code> must be your exact token. Then restart the reader or reopen the Plugins menu and press Retry.</p></details>
-<details><summary>The browser shows "Unauthorized"</summary>
+<details><summary>Calendar events are missing</summary>
+<p>In <code>/admin</code>, open "Calendar" and press "Check calendar sync": it shows whether each link answers and which events it holds. Put several links on one line with a space between them. Google's link does not include calendars you subscribed to inside Google, so give an Outlook calendar its own ICS link.</p></details>
+<details><summary>After auto-sleep the old page stays, with a moon icon</summary>
+<p>On the reader, Settings, Display, turn <strong>Quick Resume on Timeout</strong> off.</p></details>
+<details><summary>The browser shows "Unauthorized", or the reader says "Wrong key"</summary>
 <p>The <code>key</code> in the address does not match your <code>TOKEN</code> secret. If you changed the token, change it in the reader's settings too.</p></details>
 <details><summary>The deploy says the KV namespace id is invalid</summary>
 <p>You have not replaced <code>PASTE-YOUR-KV-NAMESPACE-ID-HERE</code> in <code>wrangler.toml</code>. Run step 3 and paste the id it prints.</p></details>

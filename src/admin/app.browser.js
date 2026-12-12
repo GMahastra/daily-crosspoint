@@ -404,6 +404,37 @@ async function loadLast() {
 }
 $('lastrefresh').onclick = () => loadLast().catch((err) => { $('laststate').textContent = `Error: ${err.message}`; });
 
+// ---- Calendar sync check
+$('calcheck').onclick = async () => {
+  const button = $('calcheck');
+  const say2 = (msg, bad = false) => { $('calstate').textContent = msg; $('calstate').className = bad ? 'status bad' : 'status good'; };
+  button.disabled = true;
+  say2('Checking...');
+  $('calresult').textContent = '';
+  try {
+    const res = await fetch('/admin/api/calendar');
+    if (res.status === 401) { location.reload(); return; }
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const d = await res.json();
+    for (const link of d.links) {
+      const rows = link.events.map((e) => el('li', {}, [el('span', { className: 'nm', textContent: e.title }), el('span', { className: 'meta', textContent: e.when })]));
+      const note = link.ok
+        ? (link.total ? `OK: ${link.total} event${link.total === 1 ? '' : 's'} from today to ${d.days} days ahead.` : `OK, but no events from today to ${d.days} days ahead.`)
+        : link.problem;
+      $('calresult').append(
+        el('h4', { textContent: `Link ${link.n}: ${link.host}` }),
+        el('p', { className: link.ok ? 'help' : 'status bad', textContent: note }),
+        el('ul', { className: 'books' }, rows),
+      );
+    }
+    if (!d.links.length) say2('No calendar links are set (secret CAL_ICS_URLS).', true);
+    else say2(`Checked ${d.checkedAt}. ${d.links.length} link${d.links.length === 1 ? '' : 's'} found. An event you just added can take a few hours to appear in a published calendar.`);
+  } catch (err) {
+    say2(`Error: ${err.message}`, true);
+  }
+  button.disabled = false;
+};
+
 // ---- Busy sign
 let busyOptions = { icons: [] };
 const busySay = (msg, bad = false) => { const s = $('busyst'); s.textContent = bad ? `Error: ${msg}` : msg; s.className = bad ? 'status bad' : 'status good'; };

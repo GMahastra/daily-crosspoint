@@ -7,6 +7,8 @@ import { COOKIE, safeEqual, makeSession, checkSession, readCookie, sessionCookie
 import { NAME_RE, SECTIONS, blobSize, listStoredFresh, saveStored, deleteStored, loadSettingsFresh, saveSettings } from '../store.js';
 import { SCREEN_NAMES } from '../schedule.js';
 import { loadStatus, describeStatus } from '../status.js';
+import { allowed } from '../limit.js';
+import { checkCalendars } from '../calcheck.js';
 import { ICONS, loadBusyConfig, saveBusyConfig, loadBusyState, clearBusy, signFor } from '../busy.js';
 import { DEVICES, photoSize } from '../devices.js';
 import { MAX_BYTES, listInbox, saveInbox, deleteInbox, daysLeft } from '../inbox.js';
@@ -34,20 +36,26 @@ export async function handleAdmin(request, env, url, assets) {
   if (!env.ADMIN_PASSWORD) return html(notConfiguredPage(), 503);
   const password = String(env.ADMIN_PASSWORD);
 
+  const version = env.WP_STORE ? String((await env.WP_STORE.get('admin:session')) || '') : '';
+  const signedIn = () => checkSession(password, readCookie(request, COOKIE), Date.now(), version);
+
   if (path === '/admin/login' && method === 'POST') {
+    if (!(await allowed(env.LOGIN_LIMIT, request))) return html(loginPage('Too many attempts. Wait a minute.'), 429);
     let given = '';
     try { given = String((await request.formData()).get('password') || '').slice(0, 200); } catch { /* bad form */ }
     if (given && safeEqual(given, password)) {
-      return new Response(null, { status: 303, headers: { ...SECURITY, Location: '/admin', 'Set-Cookie': sessionCookie(await makeSession(password)) } });
+      return new Response(null, { status: 303, headers: { ...SECURITY, Location: '/admin', 'Set-Cookie': sessionCookie(await makeSession(password, Date.now(), version)) } });
     }
     await sleep(1000); // slows down password guessing
     return html(loginPage('Wrong password.'), 401);
   }
   if (path === '/admin/logout' && method === 'POST') {
+    // only a signed-in request ends the sessions, so a stranger cannot sign the owner out
+    if (env.WP_STORE && (await signedIn())) await env.WP_STORE.put('admin:session', crypto.randomUUID());
     return new Response(null, { status: 303, headers: { ...SECURITY, Location: '/admin', 'Set-Cookie': clearCookie() } });
   }
 
-  const authed = await checkSession(password, readCookie(request, COOKIE));
+  const authed = await signedIn();
   if (path === '/admin' && method === 'GET') return authed ? html(managerPage({ kvReady: !!env.WP_STORE })) : html(loginPage());
   if (!authed) return plain('Not logged in', 401);
 
@@ -83,6 +91,10 @@ export async function handleAdmin(request, env, url, assets) {
     const status = await loadStatus(env);
     const d = describeStatus(status, new Date(), String(env.DEFAULT_TZ || 'Asia/Jakarta'));
     return json({ found: !!status, headline: d.author, lines: d.lines });
+  }
+
+  if (parts[0] === 'calendar' && method === 'GET') {
+    return json(await checkCalendars({ env, tz: String(env.DEFAULT_TZ || 'Asia/Jakarta'), now: new Date() }));
   }
 
   if (parts[0] === 'busy') {

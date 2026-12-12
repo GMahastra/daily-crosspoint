@@ -1,7 +1,7 @@
 {
   "title": "I'm busy",
   "description": "Show a busy sign on your desk.",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "config": {
     "file": "config.json"
   },
@@ -12,8 +12,7 @@
     "fields": {
       "title": "title",
       "author": "author",
-      "id": "id",
-      "description": "description"
+      "id": "id"
     },
     "page_size": 8,
     "lists_url": "{cfg.server}/busy/lists?key={cfg.key}",

@@ -35,6 +35,8 @@ import { encodePngGray } from './png.js';
 import { handleRead } from './read/index.js';
 import { handleDay } from './day.js';
 import { handleBusy } from './busymenu.js';
+import { wrongKeyResponse } from './wrongkey.js';
+import { allowed } from './limit.js';
 import { currentSign, signFor, AVAILABLE_SIGN } from './busy.js';
 import { handleInbox } from './inbox.js';
 import { recordStatus } from './status.js';
@@ -105,7 +107,9 @@ export default {
     }
 
     // Optional access key. Set it with:  npx wrangler secret put TOKEN
-    if (env.TOKEN && !safeEqual(q.get('key') || '', String(env.TOKEN))) return text(401, 'Unauthorized');
+    // Every keyed request counts, right key or not: counting only wrong ones would still let a guesser through.
+    if (env.TOKEN && !(await allowed(env.KEY_LIMIT, request))) return text(429, 'Too many requests. Wait a minute.');
+    if (env.TOKEN && !safeEqual(q.get('key') || '', String(env.TOKEN))) return wrongKeyResponse(url) || text(401, 'Unauthorized');
 
     // Today read menu (Wikipedia / Wikivoyage articles for the reader's Plugins menu)
     if (url.pathname.startsWith('/read/')) return handleRead(request, env, url);

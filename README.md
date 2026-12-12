@@ -107,7 +107,10 @@ Then open `https://YOUR-ADDRESS.workers.dev/admin` and log in.
 1. Copy a calendar link in iCal (ICS) format:
    - Google Calendar: Settings, your calendar, "Integrate calendar", "Secret address in iCal format".
    - Outlook: Settings, Calendar, Shared calendars, publish a calendar, copy the ICS link.
-2. Run `npx wrangler secret put CAL_ICS_URLS` and paste the link. Separate several links with spaces.
+2. Run `npx wrangler secret put CAL_ICS_URLS` and paste the link. For several links, paste them on one line with a
+   space between them. Google's link does not include calendars you subscribed to inside Google, so give an Outlook
+   calendar its own link.
+3. Check it: `/admin`, **Calendar**, **Check calendar sync** shows whether each link answers and which events it holds.
 
 Treat these links like passwords: anyone who has one can read your calendar.
 
@@ -137,8 +140,10 @@ npx wrangler secret put GOOGLE_REFRESH_TOKEN
 3. Join a Wi-Fi network once, so the reader remembers it.
 4. Copy `plugin/daily-sleep-screen` to the SD card as `/.crosspoint/plugins/daily-sleep-screen/`.
 5. Restart the reader (new plugins are only noticed at start).
-6. Open File Transfer on the reader, open the address it shows in a browser, then Settings, Sleep screen. Enter your
-   Worker address, your token and city, pick a screen (Auto follows your schedule) and press **Save**.
+6. Open File Transfer on the reader, open the address it shows in a browser, then **Plugins**, card "Sleep screen +
+   Today read". Enter your Worker address, your token and city, pick a screen (Auto follows your schedule) and press
+   **Save**. Save also writes `config.json` for the plugins of steps 11 and 12 that are already on the card, so if you
+   copy their folders first (or press Save again afterwards) you can skip making those files by hand.
 
 ### 11. Send to reader (optional)
 
@@ -168,7 +173,8 @@ picture page); open it from Browse Files. It uses `DEFAULT_CITY`, `DEFAULT_LAT`,
 `wrangler.toml`.
 
 **I'm busy** (Home, Plugins, I'm busy): pick a message, then a time, press **Fetch** (the reader's name for the button;
-it applies your choice), then press the power button while on Wi-Fi. **Desk mode: On** shows only your sign or
+it applies your choice), then press the power button. The reader turns Wi-Fi on by itself (it needs a saved network
+and at least 20% battery). **Desk mode: On** shows only your sign or
 "Available", so nothing private is on your desk; **Off** turns the sign off too and brings your schedule back. Edit the
 messages in `/admin`.
 
@@ -180,7 +186,9 @@ lost-and-found footer (`OWNER_EN`, `OWNER_ID`), which colleagues will see.
 | Problem | Fix |
 |---|---|
 | "Failed to fetch feed" on the reader | Check `config.json`: exact file name, `https://`, no trailing slash, correct token. Restart and press Retry |
-| "Unauthorized" | The `key` does not match the `TOKEN` secret |
+| "Unauthorized" or "Wrong key: check config.json" | The `key` does not match the `TOKEN` secret |
+| "Too many requests" | More than 60 requests, or 5 admin logins, in a minute. Wait a minute |
+| After auto-sleep the old page stays, with a moon icon | Settings, Display, **Quick Resume on Timeout**: Off |
 | "Loading" for about 10 seconds before sleep | No Wi-Fi: the reader tries to connect first. Turn Plugins off when you will be offline |
 | Deploy says the KV id is invalid | You did not paste the id from step 3 into `wrangler.toml` |
 | `npx` will not run in PowerShell | Use `npx.cmd` |

@@ -145,8 +145,27 @@ export function sanitizeSettings(input) {
   return out;
 }
 
+// The admin form sends every field. Storing a value equal to the wrangler.toml default would freeze it, so that a
+// later edit there had no effect; such values are left out.
+function dropDefaults(clean, env) {
+  const same = (key, value) => {
+    if (value === undefined) return false;
+    try { return sanitizeSettings({ [key]: value })[key] === clean[key]; } catch { return false; }
+  };
+  const rules = (text) => JSON.stringify(parseSchedule(String(text || '')));
+  const out = { ...clean };
+  if (out.mode === 'auto') delete out.mode;
+  if (out.schedule !== undefined && rules(out.schedule) === rules(env.SCHEDULE)) delete out.schedule;
+  if (same('rotate', env.WALLPAPER_ROTATE || 'day')) delete out.rotate;
+  if (same('pin', env.WALLPAPER || '')) delete out.pin;
+  if (same('notes', env.NOTES || '')) delete out.notes;
+  if (same('readLists', env.READ_LISTS || '')) delete out.readLists;
+  if (out.sections && Object.values(out.sections).every((flags) => Object.values(flags).every(Boolean))) delete out.sections;
+  return out;
+}
+
 export async function saveSettings(env, input) {
-  const clean = sanitizeSettings(input);
+  const clean = dropDefaults(sanitizeSettings(input), env);
   await env.WP_STORE.put('cfg:settings', JSON.stringify(clean));
   return clean;
 }

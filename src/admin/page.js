@@ -134,7 +134,7 @@ export function managerPage({ kvReady }) {
 <header class="top"><h1>CrossPoint Daily <small>Admin</small></h1>
 <form method="post" action="/admin/logout"><button class="secondary" type="submit">Log out</button></form></header>
 <nav class="jump" aria-label="Page sections"><ul>
-<li><a href="#last">Last update</a></li><li><a href="#busy">Busy sign</a></li><li><a href="#wallpapers">Wallpapers</a></li><li><a href="#send">Send to reader</a></li><li><a href="#screens">Screens</a></li></ul></nav>
+<li><a href="#last">Last update</a></li><li><a href="#calendar">Calendar</a></li><li><a href="#busy">Busy sign</a></li><li><a href="#wallpapers">Wallpapers</a></li><li><a href="#send">Send to reader</a></li><li><a href="#screens">Screens</a></li><li><a href="#read-h">Topics</a></li></ul></nav>
 <main id="main" tabindex="-1">
 ${kvReady ? '' : '<p class="card err" role="alert">Error: the WP_STORE storage binding is missing, so uploads cannot be saved.</p>'}
 
@@ -144,6 +144,15 @@ ${kvReady ? '' : '<p class="card err" role="alert">Error: the WP_STORE storage b
 <ul class="books" id="laststatus" aria-labelledby="last-h"><li class="empty">Loading...</li></ul>
 <div class="actions"><button type="button" class="secondary" id="lastrefresh">Refresh</button></div>
 <p id="laststate" class="status" role="status" aria-live="polite"></p>
+</section>
+
+<h2 id="calendar">Calendar</h2>
+<p class="lead">Check whether your calendar links answer and which events they hold right now. The reader shows today and tomorrow; this list covers the next 7 days.</p>
+<section class="card" aria-labelledby="cal-h">
+<h3 id="cal-h">Calendar sync</h3>
+<div class="actions"><button type="button" id="calcheck">Check calendar sync</button></div>
+<p id="calstate" class="status" role="status" aria-live="polite"></p>
+<div id="calresult"></div>
 </section>
 
 <h2 id="busy">Busy sign</h2>

@@ -69,8 +69,11 @@ const file = await reader('/inbox/file?id=my-book');
 assert.equal(file.status, 200);
 assert.equal(file.headers.get('Content-Type'), 'application/epub+zip');
 assert.equal((await file.arrayBuffer()).byteLength, 5000);
+// the reader may have lost the download halfway, so the book stays offered (last, marked) until it expires
 l = await (await reader('/inbox/list')).json();
-assert.deepEqual(l.items.map((i) => i.id), ['my-book-2'], 'a fetched book is no longer offered');
+assert.deepEqual(l.items.map((i) => i.id), ['my-book-2', 'my-book'], 'a fetched book is still offered, after the new ones');
+assert.match(l.items[1].author, /^Already fetched \| 5 KB \| 7 days left$/);
+assert.doesNotMatch(l.items[1].description, /disappears/);
 assert.equal((await reader('/inbox/file?id=my-book')).status, 200, 'but a retry of the same download still works until it expires');
 assert.equal((await reader('/inbox/file?id=nope')).status, 404);
 assert.equal((await reader('/inbox/file?id=../x')).status, 404);

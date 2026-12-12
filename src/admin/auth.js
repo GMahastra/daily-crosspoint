@@ -1,6 +1,7 @@
 // Admin login: one password (the ADMIN_PASSWORD secret) and a signed cookie.
 // The cookie holds an expiry time and an HMAC of it keyed by the password, so changing the password
-// signs everyone out. The cookie is HttpOnly, Secure and SameSite=Strict.
+// signs everyone out. "Log out" changes the session version kept in KV, which is part of the signature, so copies of the
+// cookie stop working too. The cookie is HttpOnly, Secure and SameSite=Strict.
 
 export const COOKIE = 'cp_admin';
 export const SESSION_SECONDS = 7 * 86400;
@@ -20,17 +21,19 @@ async function hmacHex(secret, message) {
   return [...sig].map((b) => b.toString(16).padStart(2, '0')).join('');
 }
 
-export async function makeSession(password, nowMs = Date.now()) {
+const signed = (exp, version) => `admin-session:${exp}${version ? `:${version}` : ''}`;
+
+export async function makeSession(password, nowMs = Date.now(), version = '') {
   const exp = String(Math.floor(nowMs / 1000) + SESSION_SECONDS);
-  return `${exp}.${await hmacHex(password, `admin-session:${exp}`)}`;
+  return `${exp}.${await hmacHex(password, signed(exp, version))}`;
 }
 
-export async function checkSession(password, value, nowMs = Date.now()) {
+export async function checkSession(password, value, nowMs = Date.now(), version = '') {
   if (!password || !value) return false;
   const [exp, sig] = String(value).split('.');
   if (!/^\d{9,12}$/.test(exp || '') || !sig) return false;
   if (Number(exp) < Math.floor(nowMs / 1000)) return false;
-  return safeEqual(sig, await hmacHex(password, `admin-session:${exp}`));
+  return safeEqual(sig, await hmacHex(password, signed(exp, version)));
 }
 
 export function readCookie(request, name = COOKIE) {

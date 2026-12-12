@@ -14,7 +14,7 @@ const json = (obj, status = 200) =>
 
 const item = (id, title, author, description) => ({ id, title, author, description });
 
-const APPLY = 'Press Fetch, then the power button while on Wi-Fi.';
+const APPLY = 'Press Fetch, then the power button: the reader turns Wi-Fi on by itself.';
 
 async function entries(env, list, { tz, now }) {
   const [cfg, state] = await Promise.all([loadBusyConfig(env), loadBusyState(env, now)]);
@@ -70,7 +70,7 @@ export async function handleBusy(request, env, url, { now = new Date() } = {}) {
       if (!env.WP_STORE) return json({ error: 'Storage is not configured' }, 500);
       const done = await apply(env, url.searchParams.get('id') || '', { tz, now });
       if (!done) return json({ error: 'That choice no longer exists. Reopen the list.' }, 404);
-      return textEpub(done[0], [done[1], 'Press the power button to update the sleep screen.'], now);
+      return textEpub(done[0], [done[1], 'Press the power button: the reader turns Wi-Fi on by itself and updates the sign.'], now);
     }
   } catch (err) {
     console.error('busy menu failed:', err && err.stack ? err.stack : err);

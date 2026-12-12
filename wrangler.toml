@@ -1,6 +1,28 @@
 name = "crosspoint-daily"
 main = "src/index.js"
 compatibility_date = "2025-06-01"
+# Old versions of the Worker stay unreachable on their own <version>-name.workers.dev addresses.
+preview_urls = false
+
+# Errors are kept for troubleshooting. Request lines are not: their address holds the access key (?key=...).
+[observability]
+enabled = true
+redact_query_string = true
+
+[observability.logs]
+enabled = true
+invocation_logs = false
+
+# Slows down guessing. Counted per visitor address and per Cloudflare location (approximate).
+[[ratelimits]]
+name = "KEY_LIMIT"
+namespace_id = "1001"
+simple = { limit = 60, period = 60 }
+
+[[ratelimits]]
+name = "LOGIN_LIMIT"
+namespace_id = "1002"
+simple = { limit = 5, period = 60 }
 
 # Before every dev/deploy/build: copy the Inter fonts, and convert the pictures in ./wallpapers.
 [build]
@@ -80,9 +102,10 @@ GOOGLE_CALENDAR_IDS = ""
 
 # ---- Secrets (do NOT put them here). Set in Cloudflare dashboard > Worker > Settings > Variables and
 # Secrets, type "Secret", or with `npx wrangler secret put NAME`:
-#   TOKEN                 access key for your Worker URL (recommended)
+#   TOKEN                 access key for your Worker URL (recommended; 12 or more random characters)
 #   ADMIN_PASSWORD        password for the /admin page (upload wallpapers from the web)
 #   CAL_ICS_URLS          one or more ICS links (Outlook published calendar, Google "secret address in iCal
-#                         format"), separated by spaces, commas or new lines
+#                         format"), separated by spaces or commas (wrangler secret put takes one line). Google's
+#                         link does not include calendars subscribed inside Google: add an Outlook .ics link too.
 #   GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, GOOGLE_REFRESH_TOKEN
 #                         only for Google Tasks (and optionally Google Calendar API)

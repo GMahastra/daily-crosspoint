@@ -1,6 +1,7 @@
-/* Daily sleep screen: settings card for the CrossPoint web page (File Transfer > Settings).
+/* Daily sleep screen: settings card for the CrossPoint web page (File Transfer > Plugins).
  *
- * It only writes config.json into this plugin's folder. The reader itself reads that file
+ * It writes config.json into this plugin's folder, and the address and key into the other installed plugins of
+ * this project, so they are typed once. The reader itself reads that file
  * when it goes to sleep (see device.json) and downloads the picture from your Worker.
  */
 CrossPoint.registerPlugin(function (container, api) {
@@ -120,13 +121,40 @@ CrossPoint.registerPlugin(function (container, api) {
       '&device=' + c.device + '&screen=' + c.screen + (c.key !== 'none' ? '&key=' + c.key : '') + '&fmt=png';
   }
 
+  // The other reader plugins of this project need the same address and key.
+  var SIBLINGS = [['im-busy', "I'm busy"], ['my-day', 'My day'], ['send-to-reader', 'Send to reader']];
+
+  function setUpSiblings(cfg) {
+    var done = [], failed = [];
+    var read = function (name, file) {
+      return fetch('/plugin?name=' + name + '&file=' + file, { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; });
+    };
+    return SIBLINGS.reduce(function (chain, s) {
+      return chain
+        .then(function () { return read(s[0], 'device.json'); })
+        .then(function (installed) {
+          if (!installed) return;
+          return read(s[0], 'config.json').catch(function () { return null; }).then(function (old) {
+            var next = Object.assign({}, old || {}, { server: cfg.server, key: cfg.key });
+            return api.writeFile(api.dir.replace(/[^/]+$/, s[0]) + '/config.json', utf8ToB64(JSON.stringify(next, null, 2) + '\n'))
+              .then(function () { done.push(s[1]); });
+          });
+        })
+        .catch(function () { failed.push(s[1]); });
+    }, Promise.resolve()).then(function () { return { done: done, failed: failed }; });
+  }
+
   saveBtn.onclick = function () {
     var cfg;
     try { cfg = collect(); } catch (e) { fail(e.message); return; }
     saveBtn.disabled = true;
     api.writeFile(CONFIG_PATH, utf8ToB64(JSON.stringify(cfg, null, 2) + '\n'))
-      .then(function () {
-        info('Saved. The next time the reader goes to sleep it uses these settings.');
+      .then(function () { return setUpSiblings(cfg); })
+      .then(function (other) {
+        var msg = 'Saved. The next time the reader goes to sleep it uses these settings.';
+        if (other.done.length) msg += ' Also set up: ' + other.done.join(', ') + '.';
+        if (other.failed.length) fail(msg + ' But could not set up ' + other.failed.join(', ') + '.');
+        else info(msg);
         previewLink.href = previewUrl(cfg);
         previewLink.style.display = 'inline';
       })

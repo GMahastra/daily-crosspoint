@@ -140,4 +140,18 @@ assert.equal(dueText('2026-12-13', '2026-12-12'), 'due tomorrow');
 assert.equal(dueText('2027-01-04', '2026-12-12'), 'due Mon 4 Jan');
 assert.equal(dueText('', '2026-12-12'), 'no deadline');
 
+// the reader opens an extra Details screen whenever "description" is mapped, so this menu does not map it
+{
+  const { readFileSync } = await import('node:fs');
+  const device = JSON.parse(readFileSync(new URL('../plugin/im-busy/device.json', import.meta.url), 'utf8'));
+  assert.equal(device.browse.fields.description, undefined);
+  assert.equal(device.version, JSON.parse(readFileSync(new URL('../plugin/im-busy/manifest.json', import.meta.url), 'utf8')).version);
+  // the reader turns Wi-Fi on by itself when it sleeps; the wording must not ask the user to be on Wi-Fi first
+  const texts = [readFileSync(new URL('../plugin/im-busy/README.md', import.meta.url), 'utf8')];
+  for (const list of ['free', 'm1', 'desk']) for (const i of await choices(list)) texts.push(i.description);
+  texts.push(Buffer.from(await (await busy('/busy/file?id=free')).arrayBuffer()).toString('utf8'));
+  for (const t of texts) assert.doesNotMatch(t, /while on Wi-Fi/);
+  assert.match(texts[1], /turns Wi-Fi on by itself/);
+}
+
 console.log('busy: all assertions passed');

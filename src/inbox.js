@@ -1,7 +1,8 @@
 // "Send to reader": books you upload on /admin wait here (Workers KV) until the reader fetches them.
 //   inbox:index       JSON list [{id, title, size, added, sent}]
 //   inbox:data:<id>   the EPUB file; KV deletes it by itself after INBOX_DAYS (default 7)
-// A book the reader has fetched is marked "sent": it is no longer offered, and expires with the rest.
+// A book the reader has asked for is marked "sent". It stays in the list, marked and after the new ones, until it
+// expires: the Worker cannot know whether the download finished.
 
 import { fileSafe } from './read/wiki.js';
 
@@ -81,10 +82,11 @@ export async function handleInbox(request, env, url, { now = Date.now() } = {}) 
   const route = url.pathname.replace(/\/+$/, '');
   if (route === '/inbox/lists') return json({ lists: [{ id: 'inbox', title: 'Books waiting' }] });
   if (route === '/inbox/list') {
-    const items = (await listInbox(env, now)).filter((e) => !e.sent).map((e) => ({
+    const books = await listInbox(env, now);
+    const items = [...books.filter((e) => !e.sent), ...books.filter((e) => e.sent)].map((e) => ({
       id: e.id, title: e.title,
-      author: `${mb(e.size)} | ${daysLeft(e, env, now)} days left`,
-      description: `Sent from your computer or phone. Press Fetch to save it to your Books folder. It disappears from this list once fetched, and is removed from the server ${daysLeft(e, env, now)} days from now at the latest.`,
+      author: `${e.sent ? 'Already fetched | ' : ''}${mb(e.size)} | ${daysLeft(e, env, now)} days left`,
+      description: `Sent from your computer or phone. Press Fetch to save it to your Books folder${e.sent ? ' again if it did not arrive' : ''}. It is removed from the server ${daysLeft(e, env, now)} days from now at the latest.`,
     }));
     return json({ items });
   }
