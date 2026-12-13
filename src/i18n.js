@@ -22,6 +22,7 @@ export const STRINGS = {
     calendar: 'CALENDAR',
     tasks: 'TASKS',
     allDay: 'All day',
+    until: 'until',
     noEvents: 'No events',
     noMoreToday: 'No more events today',
     noTasks: 'All tasks done',

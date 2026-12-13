@@ -70,7 +70,14 @@ const place = (s) => clean(s).split(',')[0].slice(0, 40);
 function eventRows(data, which, nowMs, tz) {
   if (data.calendar === 'off') return ['Calendar not set up.'];
   const list = eventsOnDay(data, which, nowMs);
-  const out = list.slice(0, 10).map((e) => [e.allDay ? 'All day' : fmtHm(new Date(e.start), tz), `${clean(e.title)}${e.location ? ` (${place(e.location)})` : ''}`]);
+  // an event still running from the day before shows when it ends, so it does not look like a new one
+  const from = which === 'today' ? data.todayStart : data.tomorrowStart;
+  const time = (e) => {
+    if (e.allDay) return 'All day';
+    if (e.start >= from) return fmtHm(new Date(e.start), tz);
+    return e.end < from + 24 * 3600000 ? `Until ${fmtHm(new Date(e.end), tz)}` : 'All day';
+  };
+  const out = list.slice(0, 10).map((e) => [time(e), `${clean(e.title)}${e.location ? ` (${place(e.location)})` : ''}`]);
   if (list.length > 10) out.push(`+${list.length - 10} more`);
   if (!out.length) out.push(which === 'today' ? 'No more events today.' : 'No events.');
   if (data.calendar === 'error') out.push('(Part of the calendar could not be loaded.)');

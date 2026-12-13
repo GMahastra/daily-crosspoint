@@ -1,3 +1,5 @@
+import { timeLabel } from '../src/screens/lists.js';
+import { getStrings } from '../src/i18n.js';
 // Busy sign, desk mode and the "My day" reader menu.
 import assert from 'node:assert/strict';
 import { sanitizeBusy, loadBusyConfig, saveBusyConfig, loadBusyState, currentSign, DEFAULT_MESSAGES } from '../src/busy.js';
@@ -141,6 +143,20 @@ for (const list of ['agenda', 'cheat', 'daily', 'status']) {
   assert.match(summary, /^TODAY · Calendar not set up\. · TASKS · Tasks not set up\./);
   assert.ok(summary.length <= 111, summary);
   assert.match(full, /^\n\x01TODAY\nCalendar not set up\.\n\n\x01TASKS\nTasks not set up\./);
+}
+
+// an event that began yesterday is marked with its end, on the reader and on the sleep screen
+{
+  const ics = ['BEGIN:VCALENDAR', 'BEGIN:VEVENT', 'UID:n', 'DTSTART:20261212T160000Z', 'DTEND:20261212T223000Z', 'SUMMARY:Night shift', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
+  const at = new Date('2026-12-13T01:00:00+07:00');
+  const url = new URL('https://x.test/day/list?list=agenda');
+  const res = await handleDay(new Request(url), { CAL_ICS_URLS: 'https://cal.example/a.ics', DEFAULT_TZ: 'Asia/Jakarta' }, url, { now: at, fetchImpl: async () => new Response(ics) });
+  assert.equal((await res.json()).items[0].description, 'Until 05:30 Night shift');
+  const day0 = Date.parse('2026-12-13T00:00:00+07:00');
+  const ctx = { S: getStrings('en'), tz: 'Asia/Jakarta' };
+  const h = 3600000;
+  assert.equal(timeLabel({ start: day0 - h, end: day0 + 5.5 * h }, ctx, day0).main, 'until 05:30');
+  assert.equal(timeLabel({ start: day0 - h, end: day0 + 30 * h }, ctx, day0).main, 'All day');
 }
 
 // cheat sheet, today's agenda and daily start with a picture page; a drawing failure still gives the text

@@ -3,6 +3,10 @@
 import { BLACK, DARK, LIGHT, MARGIN, esc, wrapLines, ellipsize, clean, fmtHm, fmt, ymd, localParts } from '../common.js';
 
 export function timeLabel(ev, ctx, dayStart) {
+  // still running from the day before: show when it ends
+  if (!ev.allDay && ev.start < dayStart && ev.end < dayStart + 24 * 3600000) {
+    return { main: `${ctx.S.until} ${fmtHm(new Date(ev.end), ctx.tz)}`, sub: '', small: true };
+  }
   if (ev.allDay || ev.start < dayStart) return { main: ctx.S.allDay, sub: '', small: true };
   return { main: fmtHm(new Date(ev.start), ctx.tz), sub: ev.end > ev.start ? fmtHm(new Date(ev.end), ctx.tz) : '', small: false };
 }
