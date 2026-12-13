@@ -149,6 +149,9 @@ export default {
       let city = (q.get('city') || env.DEFAULT_CITY || '').trim().slice(0, 24);
       if (!city) city = `${lat.toFixed(2)}, ${lon.toFixed(2)}`;
 
+      // where this reader is, so "My day" shows the weather for the same city
+      const where = q.get('lat') !== null && q.get('lon') !== null ? { lat, lon, city } : {};
+
       const started = Date.now();
       let now = new Date();
       if (demo && q.get('now')) {
@@ -164,7 +167,7 @@ export default {
         const { indices, png } = rasterize({ Resvg, svg, fonts: fonts(), width, height });
         const body = fmt === 'png' ? png() : bpp === 8 ? encodeBmp8(width, height, indices) : encodeBmp2(width, height, indices);
         if (!demo && fmt === 'bmp') {
-          ctx.waitUntil(recordStatus(env, { at: new Date().toISOString(), screen: desk.screen, wallpaper: '', device, ms: Date.now() - started, weather: 'none', calendar: 'none', tasks: 'none' }));
+          ctx.waitUntil(recordStatus(env, { at: new Date().toISOString(), screen: desk.screen, wallpaper: '', device, ...where, ms: Date.now() - started, weather: 'none', calendar: 'none', tasks: 'none' }));
         }
         return new Response(body, { headers: { ...headers, 'Content-Type': fmt === 'png' ? 'image/png' : 'image/bmp', 'Content-Length': String(body.byteLength) } });
       }
@@ -213,7 +216,7 @@ export default {
         if (hit) {
           const m = hit.meta || {};
           ctx.waitUntil(recordStatus(env, {
-            at: new Date().toISOString(), screen, wallpaper: photoName, device, ms: Date.now() - started,
+            at: new Date().toISOString(), screen, wallpaper: photoName, device, ...where, ms: Date.now() - started,
             weather: m.weather || sources.weather, calendar: m.calendar || sources.calendar, tasks: m.tasks || sources.tasks,
           }));
           return new Response(hit.body, {
@@ -305,7 +308,7 @@ export default {
           tasks: used(NEEDS_AGENDA.has(screen) && screen !== 'agenda', agenda ? (agenda.staleAt ? 'old' : agenda.tasksStatus) : 'error'),
         };
         ctx.waitUntil(recordStatus(env, {
-          at: new Date().toISOString(), screen, wallpaper: photoName || '', device, ms: Date.now() - started, ...seen,
+          at: new Date().toISOString(), screen, wallpaper: photoName || '', device, ...where, ms: Date.now() - started, ...seen,
         }));
         if (dataOk) ctx.waitUntil(putPicture(env, picKey, body, seen)); // only good pictures are kept
       }

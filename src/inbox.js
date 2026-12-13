@@ -43,7 +43,10 @@ export async function saveInbox(env, filename, bytes, now = Date.now()) {
   if (!isEpub(new Uint8Array(bytes))) throw new Error('This does not look like an EPUB file');
   const idx = await listInbox(env, now);
   if (idx.length >= MAX_ITEMS) throw new Error(`At most ${MAX_ITEMS} books at a time. Delete one first.`);
-  const title = titleFromFile(filename);
+  // the reader saves a book under its title, so a second one with the same name needs a different title (FAT ignores case)
+  const name = titleFromFile(filename);
+  let title = name;
+  for (let k = 2; idx.some((e) => e.title.toLowerCase() === title.toLowerCase()); k++) title = `${name} (${k})`;
   let id = slug(title), n = 2;
   while (idx.some((e) => e.id === id)) id = `${slug(title).slice(0, 55)}-${n++}`;
   await env.WP_STORE.put(`inbox:data:${id}`, bytes, { expirationTtl: keepSeconds(env) });

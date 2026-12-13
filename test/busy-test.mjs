@@ -138,11 +138,12 @@ for (const list of ['agenda', 'cheat', 'daily', 'status']) {
 // one line per row, sections apart, headings bold (\x01)
 {
   const text = await (await day('/day/details?id=ch')).text();
-  const [summary, full] = text.split('\0');
-  // the preview on the first screen is the content itself, cut short
-  assert.match(summary, /^TODAY · Calendar not set up\. · TASKS · Tasks not set up\./);
-  assert.ok(summary.length <= 111, summary);
-  assert.match(full, /^\n\x01TODAY\nCalendar not set up\.\n\n\x01TASKS\nTasks not set up\./);
+  // the first screen shows what is before the NUL, the viewer shows all of it: the preview is the first item itself,
+  // so nothing appears twice
+  const [preview, rest] = text.split('\0');
+  assert.equal(preview, 'TODAY · Calendar not set up.');
+  assert.match(rest, /^\n\x01TASKS\nTasks not set up\./);
+  assert.equal(text.split('Calendar not set up').length, 2);
 }
 
 // an event that began yesterday is marked with its end, on the reader and on the sleep screen
@@ -157,6 +158,45 @@ for (const list of ['agenda', 'cheat', 'daily', 'status']) {
   const h = 3600000;
   assert.equal(timeLabel({ start: day0 - h, end: day0 + 5.5 * h }, ctx, day0).main, 'until 05:30');
   assert.equal(timeLabel({ start: day0 - h, end: day0 + 30 * h }, ctx, day0).main, 'All day');
+}
+
+// a source that is down must not read as "all done" or as fresh data, and weather follows the city last used for sleep
+{
+  const kv = new Map();
+  const WP_STORE = {
+    async get(k, o) { const v = kv.get(k); return v === undefined ? null : o && o.type === 'json' ? JSON.parse(v) : v; },
+    async put(k, v) { kv.set(k, v); }, async delete(k) { kv.delete(k); },
+  };
+  const ask = async (env, list, at, fetchImpl) => {
+    const url = new URL('https://x.test/day/list?list=' + list);
+    return (await (await handleDay(new Request(url), env, url, { now: at, fetchImpl })).json()).items[0];
+  };
+  const down = async () => new Response('no', { status: 500 });
+  const google = { GOOGLE_CLIENT_ID: 'a', GOOGLE_CLIENT_SECRET: 'b', GOOGLE_REFRESH_TOKEN: 'c', DEFAULT_TZ: 'Asia/Jakarta' };
+  const tasksDown = await ask(google, 'cheat', new Date('2026-12-13T10:00:00+07:00'), down);
+  assert.match(tasksDown.description, /Tasks could not be loaded/);
+  assert.doesNotMatch(tasksDown.description, /All tasks done/);
+
+  const env = { CAL_ICS_URLS: 'https://cal.example/a.ics', DEFAULT_TZ: 'Asia/Jakarta', WP_STORE };
+  const ics = ['BEGIN:VCALENDAR', 'BEGIN:VEVENT', 'UID:1', 'DTSTART:20261213T100000Z', 'DTEND:20261213T110000Z', 'SUMMARY:Review', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
+  const realNow = Date.now;
+  let t = Date.parse('2026-12-13T08:00:00+07:00');
+  Date.now = () => t;
+  try {
+    await ask(env, 'agenda', new Date(t), async () => new Response(ics));
+    t += 6 * 3600000;
+    const old = await ask(env, 'agenda', new Date(t), down);
+    assert.equal(old.author, 'Old data from 08:00');
+    assert.match(old.description, /17:00 Review · Could not refresh: this is the copy from 08:00\./);
+  } finally {
+    Date.now = realNow;
+  }
+
+  const asked = [];
+  const spy = async (u) => { asked.push(String(u)); return new Response('no', { status: 500 }); };
+  await WP_STORE.put('status:last', JSON.stringify({ at: '2026-12-13T00:00:00Z', screen: 'cheat', lat: -7.25, lon: 112.75, city: 'Surabaya' }));
+  await ask({ DEFAULT_TZ: 'Asia/Jakarta', DEFAULT_CITY: 'Jakarta', WP_STORE }, 'daily', new Date('2026-12-13T10:00:00+07:00'), spy);
+  assert.ok(asked.some((u) => u.includes('latitude=-7.25') && u.includes('longitude=112.75')), asked.join(' '));
 }
 
 // cheat sheet, today's agenda and daily start with a picture page; a drawing failure still gives the text

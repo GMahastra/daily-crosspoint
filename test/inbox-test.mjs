@@ -100,6 +100,13 @@ assert.ok(![...env.WP_STORE.m.keys()].some((k) => k.startsWith('inbox:data:') &&
 // INBOX_DAYS changes the time
 const env2 = { WP_STORE: new FakeKV(), INBOX_DAYS: '2' };
 await saveInbox(env2, 'x.epub', epub(), clock);
+// two books with the same file name must not overwrite each other on the reader
+{
+  const env4 = { WP_STORE: new FakeKV() };
+  await saveInbox(env4, 'x.epub', epub(), clock);
+  const books = await saveInbox(env4, 'x.epub', epub(), clock);
+  assert.deepEqual(books.map((b) => b.title), ['x', 'x (2)']);
+}
 assert.equal((await listInbox(env2, clock + 86400 * 1000)).length, 1);
 assert.equal((await listInbox(env2, clock + 3 * 86400 * 1000)).length, 0);
 

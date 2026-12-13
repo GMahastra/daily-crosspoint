@@ -251,7 +251,7 @@ ${slider('shadows', 'Shadows', 0, 2, 0.1, 0, 'Lifts dark areas so faces do not t
 
 <section class="card" aria-labelledby="read-h">
 <h3 id="read-h">Today read topics</h3>
-<p class="hint">One list per line: <code>Title | wikipedia or wikivoyage | term; term; term</code>. Up to 12 lists. Each day the reader gets one article per list. Leave empty for the defaults.</p>
+<p class="hint">One list per line: <code>Title | wikipedia or wikivoyage | term; term; term</code>. Up to 12 lists. Each day the reader gets one article per list. Leave empty for the defaults. Topics saved here replace the built-in lists, also when those are refreshed; clear the box and save to go back.</p>
 <label for="readlists">Topic lists</label>
 <textarea id="readlists" maxlength="4000" rows="8" spellcheck="false"></textarea>
 </section>

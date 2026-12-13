@@ -36,12 +36,15 @@ const json = (obj, status = 200) =>
 const rowText = (r) => (Array.isArray(r) ? `${r[0]} ${r[1]}` : r);
 const rowHtml = (r) => (Array.isArray(r) ? `<b>${xml(r[0])}</b> ${xml(r[1])}` : xml(r));
 
-// The preview is kept short because the full-text viewer shows it again, above the list.
-function detailsText(sections, oneLine) {
-  const full = sections.map((s) => [...(s.h ? [`\x01${s.h.toUpperCase()}`] : []), ...s.rows.map(rowText)].join('\n')).join('\n\n');
-  if (!full.includes('\n')) return full;
-  const preview = oneLine.length <= 110 ? oneLine : `${oneLine.slice(0, 110).replace(/\s+\S*$/, '')}…`;
-  return `${preview}\0\n${full}`;
+// The preview is the first item itself: the full-text viewer starts with whatever the first screen showed, so
+// anything else there would be listed twice. A heading of the first section shares the preview's line.
+function detailsText([first, ...others]) {
+  const head = first.h ? `${first.h.toUpperCase()} · ` : '';
+  const preview = head + rowText(first.rows[0]);
+  const next = others.map((s) => [...(s.h ? [`\x01${s.h.toUpperCase()}`] : []), ...s.rows.map(rowText)].join('\n'));
+  const rest = [first.rows.slice(1).map(rowText).join('\n'), ...next];
+  if (!rest.some(Boolean)) return preview;
+  return `${preview}\0${(rest[0] ? rest : ['', ...next]).join(rest[0] ? '\n\n' : '\n')}`;
 }
 
 function item(id, title, author, sections) {
@@ -52,7 +55,7 @@ function item(id, title, author, sections) {
     description: oneLine,
     details_url: `{cfg.server}/day/details?id=${encodeURIComponent(id)}&key={cfg.key}`,
     details_format: 'text',
-    details: detailsText(used, oneLine),
+    details: detailsText(used),
     html: used.map((s) => `${s.h ? `<h3>${xml(s.h)}</h3>` : ''}<p>${s.rows.map(rowHtml).join('<br/>')}</p>`).join(''),
   };
 }
@@ -80,7 +83,10 @@ function eventRows(data, which, nowMs, tz) {
   const out = list.slice(0, 10).map((e) => [time(e), `${clean(e.title)}${e.location ? ` (${place(e.location)})` : ''}`]);
   if (list.length > 10) out.push(`+${list.length - 10} more`);
   if (!out.length) out.push(which === 'today' ? 'No more events today.' : 'No events.');
-  if (data.calendar === 'error') out.push('(Part of the calendar could not be loaded.)');
+  if (data.calendar === 'error') {
+    if (!list.length) return ['(The calendar could not be loaded.)'];
+    out.push('(Part of the calendar could not be loaded.)');
+  }
   return out;
 }
 
@@ -107,14 +113,33 @@ function taskSections(data) {
   ];
   const tail = [];
   if (data.tasks.length > 8) tail.push(`+${data.tasks.length - 8} more`);
-  if (!data.tasks.length) tail.push('All tasks done.');
+  if (!data.tasks.length && data.tasksStatus !== 'error') tail.push('All tasks done.');
   if (data.tasksStatus === 'error') tail.push('(Tasks could not be loaded.)');
   return [...out, { rows: tail }];
 }
 
+// The city and reader of the last sleep screen (chosen in the plugin's settings); wrangler.toml until there is one.
+async function placeOf(env) {
+  const s = (await loadStatus(env)) || {};
+  return {
+    lat: num(s.lat, num(env.DEFAULT_LAT, -6.1783)),
+    lon: num(s.lon, num(env.DEFAULT_LON, 106.6319)),
+    city: clean(s.city || env.DEFAULT_CITY || ''),
+    device: panel(s.device) || panel(env.DEVICE) || panel('x3'),
+  };
+}
+
+// A source that is down is answered with the last good copy; say so instead of showing it as current.
+function freshness(now, tz, ...data) {
+  const at = data.map((d) => d && d.staleAt).filter(Boolean);
+  if (!at.length) return { author: `As of ${fmtHm(now, tz)}`, note: [] };
+  const since = fmtHm(new Date(Math.min(...at)), tz);
+  return { author: `Old data from ${since}`, note: [{ rows: [`Could not refresh: this is the copy from ${since}.`] }] };
+}
+
 async function load(env, { tz, now, fetchImpl, weather: wantWeather, events, tasks }) {
   const p = localParts(now, tz);
-  const lat = num(env.DEFAULT_LAT, -6.1783), lon = num(env.DEFAULT_LON, 106.6319);
+  const { lat, lon } = await placeOf(env);
   const [weather, agenda] = await Promise.all([
     wantWeather
       ? cached(env, `wx:${lat.toFixed(2)},${lon.toFixed(2)},${tz}`, WEATHER_SECONDS, () => fetchWeather({ lat, lon, tz, fetchImpl })).catch(() => null)
@@ -128,11 +153,11 @@ async function load(env, { tz, now, fetchImpl, weather: wantWeather, events, tas
   return { weather, agenda };
 }
 
-function weatherSections(env, w) {
+function weatherSections(city, w) {
   if (!w) return [{ rows: ['Weather could not be loaded.'] }];
   const S = getStrings('en');
   return [{
-    h: `${clean(env.DEFAULT_CITY || '')} ${w.temp}°C`.trim(),
+    h: `${city} ${w.temp}°C`.trim(),
     rows: [`${S.wmo[w.code] || ''}, feels like ${w.feels}°C`, ['High / low', `${w.hi}° / ${w.lo}°`], ['Rain', `${w.popMax}%`]],
   }];
 }
@@ -140,31 +165,37 @@ function weatherSections(env, w) {
 async function entries(env, list, { tz, now, fetchImpl }) {
   const nowMs = now.getTime();
   const day = whenText(now, tz).split(',')[0]; // "Sat 12 Dec"
-  const asOf = `As of ${fmtHm(now, tz)}`;
   const notes = notesOf(env, await loadSettings(env));
 
   if (list === 'agenda') {
     const { agenda } = await load(env, { tz, now, fetchImpl, events: true });
+    const { author, note } = freshness(now, tz, agenda);
     return [
-      item('ag:today', `Today, ${day}`, asOf, [{ rows: eventRows(agenda, 'today', nowMs, tz) }]),
-      item('ag:tomorrow', 'Tomorrow', asOf, [{ rows: eventRows(agenda, 'tomorrow', undefined, tz) }]),
+      item('ag:today', `Today, ${day}`, author, [{ rows: eventRows(agenda, 'today', nowMs, tz) }, ...note]),
+      item('ag:tomorrow', 'Tomorrow', author, [{ rows: eventRows(agenda, 'tomorrow', undefined, tz) }, ...note]),
     ];
   }
   if (list === 'cheat') {
     const { weather, agenda } = await load(env, { tz, now, fetchImpl, weather: true, events: true, tasks: true });
-    return [item('ch', `Cheat sheet, ${day}`, asOf, [ // what needs doing first, weather last
+    const { author, note } = freshness(now, tz, agenda, weather);
+    const { city } = await placeOf(env);
+    return [item('ch', `Cheat sheet, ${day}`, author, [ // what needs doing first, weather last
       { h: 'Today', rows: eventRows(agenda, 'today', nowMs, tz) },
       ...taskSections(agenda),
-      ...weatherSections(env, weather),
+      ...weatherSections(city, weather),
       { h: 'Notes', rows: notes },
+      ...note,
     ])];
   }
   if (list === 'daily') {
     const { weather } = await load(env, { tz, now, fetchImpl, weather: true });
-    return [item('da', `Daily, ${day}`, asOf, [
-      ...weatherSections(env, weather),
+    const { author, note } = freshness(now, tz, weather);
+    const { city } = await placeOf(env);
+    return [item('da', `Daily, ${day}`, author, [
+      ...weatherSections(city, weather),
       { h: 'Sun', rows: weather ? [['Rise', weather.sunrise], ['Set', weather.sunset]] : [] },
       { h: 'Notes', rows: notes },
+      ...note,
     ])];
   }
   if (list === 'status') {
@@ -181,9 +212,11 @@ async function picturePage(env, screen, { tz, now, fetchImpl, renderPng }) {
   const needs = { agenda: { events: true }, cheat: { weather: true, events: true, tasks: true }, daily: { weather: true } }[screen];
   const { weather, agenda } = await load(env, { tz, now, fetchImpl, ...needs });
   const settings = await loadSettings(env);
-  const { width, height } = panel(env.DEVICE) || panel('x3');
+  const { city, device: { width, height } } = await placeOf(env);
+  const oldAt = [weather, agenda].map((x) => x && x.staleAt).filter(Boolean);
   const svg = buildSvg({
-    screen, width, height, now, tz, lang: 'en', city: clean(env.DEFAULT_CITY || ''), weather, agenda,
+    screen, width, height, now, tz, lang: 'en', city, weather, agenda,
+    stale: oldAt.length ? `Old: ${fmtHm(new Date(Math.min(...oldAt)), tz)}` : '',
     notes: notesOf(env, settings), show: (settings.sections && settings.sections[screen]) || {},
   });
   return renderPng(svg, width, height);
