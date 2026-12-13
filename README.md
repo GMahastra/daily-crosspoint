@@ -60,17 +60,39 @@ Wrangler prints an `id`. Open `wrangler.toml` and replace `PASTE-YOUR-KV-NAMESPA
 
 ### 4. Make it yours
 
-In `wrangler.toml`, change these (each has a comment above it):
+Everything personal to you is in this table. The values that ship with the project are examples, so change them or
+clear them.
 
-| Setting | What it is |
-|---|---|
-| `DEFAULT_CITY`, `DEFAULT_LAT`, `DEFAULT_LON`, `DEFAULT_TZ` | Your place for weather and time |
-| `DEVICE` | `x3` or `x4` |
-| `SCHEDULE` | Which screen at which hour, for example `weekend@0-24:wallpaper,5-11:cheat` |
-| `READ_LISTS` | Your default Today read topics (you can change them later in `/admin`), one list per line: `Title \| wikipedia or wikivoyage \| term; term` |
-| `OWNER_EN`, `OWNER_ID` | Lost-and-found text at the bottom of every screen. Leave empty to hide it |
+**Anyone who can see your repository can read `wrangler.toml`, `src/privacy.html` and `wallpapers/`.** If it is public,
+keep your name, phone number, address, notes and photos out of them, or make your copy private.
 
-If your copy of the repo is public, do not put a phone number here.
+| What | Where | Notes |
+|---|---|---|
+| Storage id | `id` under `[[kv_namespaces]]` in `wrangler.toml` | From step 3 |
+| City, position, time zone | `DEFAULT_CITY`, `DEFAULT_LAT`, `DEFAULT_LON`, `DEFAULT_TZ` | Ships as Jakarta. The city entered on the reader replaces the first three |
+| Reader model | `DEVICE` | `x3`, `x4`, or a size such as `600x800` |
+| Which screen when | `SCHEDULE` | For example `weekend@0-24:wallpaper,5-11:cheat`. Also editable in `/admin` |
+| Reading topics | `READ_LISTS` | One list per line: `Title \| wikipedia or wikivoyage \| term; term`. Also editable in `/admin` |
+| Your own text lines | `NOTES` | Shown on the daily and cheat sheet screens. Also editable in `/admin` |
+| Lost-and-found footer | `OWNER_EN`, `OWNER_ID` | **Ships with a made-up name and phone number.** See below |
+| Privacy page | `src/privacy.html` | Your name and e-mail. Only needed for Google Tasks. The page is public at `/privacy` |
+| Wallpapers | upload in `/admin`, or `wallpapers/` | Uploads in `/admin` are not saved in the repository |
+| Access key and admin password | secrets `TOKEN`, `ADMIN_PASSWORD` | Step 6. Never in a file |
+| Calendar links | secret `CAL_ICS_URLS` | Optional. Never in a file |
+| Google Tasks | secrets `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REFRESH_TOKEN` | Optional. Never in a file |
+| Busy sign messages | `/admin` | Optional |
+| Your address and key on the reader | `config.json` in each plugin folder | Or press Save on the settings card. Never commit this file |
+| Folders on the SD card | `dest_dir` in each plugin's `device.json` | `/Books`, `/TodayRead`, `/MyDay` |
+
+**The footer.** `OWNER_EN` is bold and `OWNER_ID` smaller below it (any language). Each takes up to 2 lines, separated
+by `|`. Keep lines short. Set both to `""` to hide it. It can be seen by anyone looking at your reader, and it is not
+editable in `/admin`.
+
+If your repository is public, keep your real details in secrets instead:
+
+1. Delete the `OWNER_EN` and `OWNER_ID` lines from `wrangler.toml`. A secret cannot share a name with one of them.
+2. Deploy (step 5).
+3. Run `npx wrangler secret put OWNER_EN`, and the same for `OWNER_ID` if you want the second text.
 
 **New topics every month (optional).** Set `READ_CYCLE = "month"` and give each list 31 terms, one for every day of
 a calendar month. Each month, write `topics/YYYY-MM.json` (`{ "List title": [31 terms] }`, same titles as
@@ -100,7 +122,8 @@ npx wrangler secret put ADMIN_PASSWORD
 
 ### 7. Check it
 
-Open this with your own address and token. You should see a sample screen with demo data:
+Open this with your own address and token. You should see a sample screen with demo data. Read the footer at the
+bottom: it should show your own text or nothing, not the example name.
 
 ```
 https://YOUR-ADDRESS.workers.dev/?fmt=png&screen=cheat&demo=1&key=YOUR-TOKEN

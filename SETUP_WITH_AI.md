@@ -51,9 +51,17 @@ Cloudflare only. It does not run on Vercel: it uses Workers KV and the Workers r
 2. **Log in:** `npx wrangler login` (opens a browser).
 3. **Storage:** `npx wrangler kv namespace create WP_STORE`. Put the printed `id` into `wrangler.toml`, replacing
    `PASTE-YOUR-KV-NAMESPACE-ID-HERE`.
-4. **Settings** in `wrangler.toml`: `DEFAULT_CITY`, `DEFAULT_LAT`, `DEFAULT_LON`, `DEFAULT_TZ` (IANA name),
-   `DEVICE` (`x3` or `x4`), `SCHEDULE`, `READ_LISTS`, `OWNER_EN`, `OWNER_ID`. Offer to work out the latitude,
+4. **Settings** in `wrangler.toml`. The values in the file are examples, so go through each one and ask whether to
+   change or clear it: `DEFAULT_CITY`, `DEFAULT_LAT`, `DEFAULT_LON`, `DEFAULT_TZ` (IANA name), `DEVICE` (`x3` or
+   `x4`), `SCHEDULE`, `READ_LISTS`, `NOTES`, `OWNER_EN`, `OWNER_ID`. Offer to work out the latitude,
    longitude and time zone from their city, and to write the schedule from how they describe their day.
+   - `OWNER_EN` and `OWNER_ID` are the lost-and-found footer on every screen. `OWNER_EN` ships with a made-up name and
+     phone number, so never skip it. Each takes up to 2 lines separated by `|`; `OWNER_ID` is the smaller text below
+     and can be any language; `""` in both hides the footer. It cannot be edited in `/admin`.
+   - If their repository is public, they should delete both lines here, deploy, then run
+     `npx wrangler secret put OWNER_EN` (and `OWNER_ID`) and type the text themselves, not into the chat.
+   - `wrangler.toml`, `src/privacy.html` and `wallpapers/` can be read by anyone who can see the repository. Photos
+     can be uploaded in `ADDRESS/admin` instead, which keeps them out of it.
    - `SCHEDULE` syntax: comma-separated `[days@]START-END:screen`, first match wins. Hours 0 to 24, start
      included, end excluded, `21-5` wraps past midnight. Days: `mon` to `sun`, `weekdays`, `weekend`, joined with
      `+`. Screens: `cheat`, `daily`, `agenda`, `tasks`, `wallpaper`.
@@ -63,7 +71,8 @@ Cloudflare only. It does not run on Vercel: it uses Workers KV and the Workers r
 6. **Secrets:** `npx wrangler secret put TOKEN` (12 or more random letters and numbers) and
    `npx wrangler secret put ADMIN_PASSWORD`.
 7. **Check:** open `ADDRESS/?fmt=png&screen=cheat&demo=1&key=TOKEN` (they fill in the values themselves). A sample
-   screen should appear. Then `ADDRESS/admin` should show a login page.
+   screen should appear; ask whether the footer at the bottom shows their own text or nothing, not the example name.
+   Then `ADDRESS/admin` should show a login page.
 8. **Calendar (optional):** get the iCal (ICS) link (Google: calendar settings, "Secret address in iCal format";
    Outlook: publish the calendar and copy the ICS link), then `npx wrangler secret put CAL_ICS_URLS`. Several links go
    on one line with a space between them; Google's link does not include calendars subscribed inside Google. Check with

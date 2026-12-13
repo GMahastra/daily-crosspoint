@@ -97,7 +97,7 @@ npm install</code></pre></li>
 <pre tabindex="0"><code>npx wrangler kv namespace create WP_STORE</code></pre>
 Wrangler prints an <code>id</code>. Open <code>wrangler.toml</code> and replace <code>PASTE-YOUR-KV-NAMESPACE-ID-HERE</code> with it.</li>
 
-<li><strong>Make it yours.</strong> Still in <code>wrangler.toml</code>, set <code>DEFAULT_CITY</code>, <code>DEFAULT_LAT</code>, <code>DEFAULT_LON</code>, <code>DEFAULT_TZ</code> and <code>DEVICE</code> (<code>x3</code> or <code>x4</code>). Edit <code>SCHEDULE</code> (which screen at which hour), <code>READ_LISTS</code> (your reading topics) and the lost-and-found message <code>OWNER_EN</code> / <code>OWNER_ID</code>. Every setting has a comment above it.</li>
+<li><strong>Make it yours.</strong> Still in <code>wrangler.toml</code>, set <code>DEFAULT_CITY</code>, <code>DEFAULT_LAT</code>, <code>DEFAULT_LON</code>, <code>DEFAULT_TZ</code> and <code>DEVICE</code> (<code>x3</code> or <code>x4</code>). Edit <code>SCHEDULE</code> (which screen at which hour), <code>READ_LISTS</code> (your reading topics) your own text lines <code>NOTES</code> and the lost-and-found footer <code>OWNER_EN</code> / <code>OWNER_ID</code>. The values in the file are examples, so change or clear each one (see <a href="#yours">What is yours to change</a>).</li>
 
 <li><strong>Deploy.</strong>
 <pre tabindex="0"><code>npx wrangler deploy</code></pre>
@@ -108,10 +108,31 @@ When it finishes it prints your address, like <code>https://crosspoint-daily.you
 npx wrangler secret put ADMIN_PASSWORD</code></pre>
 <code>TOKEN</code> is the access key the reader sends (use something long, such as 12 or more random characters). <code>ADMIN_PASSWORD</code> protects <code>/admin</code>. Optional: <code>CAL_ICS_URLS</code> (calendar links, separated by spaces) and, for Google Tasks, <code>GOOGLE_CLIENT_ID</code>, <code>GOOGLE_CLIENT_SECRET</code>, <code>GOOGLE_REFRESH_TOKEN</code>.</li>
 
-<li><strong>Check it.</strong> Open this in a browser, with your own address and token. You should see a sample screen with demo data.
+<li><strong>Check it.</strong> Open this in a browser, with your own address and token. You should see a sample screen with demo data. Read the footer at the bottom: it should show your own text or nothing, not the example name.
 <pre tabindex="0"><code>https://YOUR-ADDRESS.workers.dev/?fmt=png&amp;screen=cheat&amp;demo=1&amp;key=YOUR-TOKEN</code></pre>
 Then open <code>/admin</code> on the same address and log in.</li>
 </ol>
+
+<h3 id="yours">What is yours to change</h3>
+<div class="warn"><p>Anyone who can see your repository can read <code>wrangler.toml</code>, <code>src/privacy.html</code> and <code>wallpapers/</code>. If it is public, keep your name, phone number, address, notes and photos out of them, or make your copy private.</p></div>
+<div class="tablewrap"><table>
+<caption>Everything that is personal to you</caption>
+<thead><tr><th scope="col">What</th><th scope="col">Where</th><th scope="col">Notes</th></tr></thead>
+<tbody>
+<tr><th scope="row">Storage id</th><td><code>id</code> under <code>[[kv_namespaces]]</code></td><td>Made when you create the storage.</td></tr>
+<tr><th scope="row">City, position, time zone</th><td><code>DEFAULT_CITY</code>, <code>DEFAULT_LAT</code>, <code>DEFAULT_LON</code>, <code>DEFAULT_TZ</code></td><td>Ships as Jakarta. The city entered on the reader replaces the first three.</td></tr>
+<tr><th scope="row">Reader model</th><td><code>DEVICE</code></td><td><code>x3</code>, <code>x4</code> or a size such as <code>600x800</code>.</td></tr>
+<tr><th scope="row">Schedule, topics, text lines</th><td><code>SCHEDULE</code>, <code>READ_LISTS</code>, <code>NOTES</code></td><td>Also editable in <code>/admin</code>.</td></tr>
+<tr><th scope="row">Lost-and-found footer</th><td><code>OWNER_EN</code>, <code>OWNER_ID</code></td><td><strong>Ships with a made-up name and phone number.</strong> See below.</td></tr>
+<tr><th scope="row">Privacy page</th><td><code>src/privacy.html</code></td><td>Your name and e-mail. Only for Google Tasks. Public at <code>/privacy</code>.</td></tr>
+<tr><th scope="row">Wallpapers</th><td><code>/admin</code> or <code>wallpapers/</code></td><td>Uploads in <code>/admin</code> are not saved in the repository.</td></tr>
+<tr><th scope="row">Keys and calendar</th><td>Secrets <code>TOKEN</code>, <code>ADMIN_PASSWORD</code>, <code>CAL_ICS_URLS</code>, <code>GOOGLE_*</code></td><td>Never in a file.</td></tr>
+<tr><th scope="row">Busy sign messages</th><td><code>/admin</code></td><td>Optional.</td></tr>
+<tr><th scope="row">Address and key on the reader</th><td><code>config.json</code> in each plugin folder</td><td>Or press Save on the settings card. Never commit this file.</td></tr>
+<tr><th scope="row">Folders on the SD card</th><td><code>dest_dir</code> in <code>device.json</code></td><td><code>/Books</code>, <code>/TodayRead</code>, <code>/MyDay</code>.</td></tr>
+</tbody></table></div>
+<p><strong>The footer.</strong> <code>OWNER_EN</code> is bold and <code>OWNER_ID</code> smaller below it (any language). Each takes up to 2 lines, separated by <code>|</code>. Set both to <code>""</code> to hide it. Anyone looking at your reader can see it, and it is not editable in <code>/admin</code>.</p>
+<p>If your repository is public, delete the two lines from <code>wrangler.toml</code>, deploy, then run <code>npx wrangler secret put OWNER_EN</code> (and <code>OWNER_ID</code> if you want the second text). A secret cannot share a name with a line that is still in the file.</p>
 
 <h3 id="auto-deploy">Optional: deploy automatically from GitHub</h3>
 <details>
@@ -144,7 +165,7 @@ The address must start with <code>https://</code> and must not end with a slash.
 
 <h3 id="desk">Using My day and I'm busy</h3>
 <ul>
-<li><strong>My day:</strong> open a list and press <strong>Details</strong> to read. <strong>Fetch</strong> saves a book in <code>/MyDay</code> that you open from Browse Files. It uses the city and time zone set in <code>wrangler.toml</code>.</li>
+<li><strong>My day:</strong> open a list and press <strong>Details</strong> to read. <strong>Fetch</strong> saves a book in <code>/MyDay</code> that you open from Browse Files. Weather uses the city from the reader's last sleep, or the one in <code>wrangler.toml</code> before that. The time zone is the one in <code>wrangler.toml</code>.</li>
 <li><strong>I'm busy:</strong> pick a message, then a time, press <strong>Fetch</strong> (the reader's name for the button; it applies your choice), then press the power button. The reader turns Wi-Fi on by itself; it needs a saved network and at least 20% battery.</li>
 <li><strong>Desk mode:</strong> On shows only your sign or "Available". Off turns the sign off and brings your schedule back.</li>
 <li>Edit the messages in <code>/admin</code>. The sign cannot change while the reader is asleep, and it keeps your lost-and-found footer, so colleagues will see it.</li>
@@ -172,7 +193,7 @@ The address must start with <code>https://</code> and must not end with a slash.
 <h2 id="safety">Keep it safe</h2>
 <ul>
 <li><strong>Never put passwords, tokens or calendar links in <code>wrangler.toml</code> or any file in the repository.</strong> Use <code>wrangler secret put</code>. The values in <code>wrangler.toml</code> are readable by anyone who can see the repository.</li>
-<li>The lost-and-found message (<code>OWNER_EN</code>, <code>OWNER_ID</code>) is plain text in <code>wrangler.toml</code>. If your repository is public, do not put a phone number there. Keep the repository private or set those two as secrets.</li>
+<li>The lost-and-found message (<code>OWNER_EN</code>, <code>OWNER_ID</code>) is plain text in <code>wrangler.toml</code>. If your repository is public, do not put a phone number there. Keep the repository private or <a href="#yours">set those two as secrets</a>.</li>
 <li>Always set <code>TOKEN</code>. Without it anyone who finds your address can read your calendar and tasks.</li>
 <li>If you use Google Tasks, edit <code>src/privacy.html</code> first. It is a template with <code>YOUR NAME</code> and an example e-mail. Google's consent screen needs a public privacy page. Use read-only scopes only, and set the consent screen to "In production", otherwise the refresh token expires after 7 days.</li>
 </ul>
