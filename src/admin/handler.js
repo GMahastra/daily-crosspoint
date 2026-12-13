@@ -5,7 +5,8 @@
 import { loginPage, managerPage, notConfiguredPage } from './page.js';
 import { COOKIE, safeEqual, makeSession, checkSession, readCookie, sessionCookie, clearCookie } from './auth.js';
 import { NAME_RE, SECTIONS, blobSize, listStoredFresh, saveStored, deleteStored, loadSettingsFresh, saveSettings } from '../store.js';
-import { SCREEN_NAMES } from '../schedule.js';
+import { SCREEN_NAMES, weekPlan, pickScreen } from '../schedule.js';
+import { localParts } from '../common.js';
 import { loadStatus, describeStatus } from '../status.js';
 import { allowed } from '../limit.js';
 import { checkCalendars } from '../calcheck.js';
@@ -85,6 +86,15 @@ export async function handleAdmin(request, env, url, assets) {
     } catch (err) {
       return plain(err && err.message ? err.message : 'Failed', 400);
     }
+  }
+
+  // the summary table: the schedule as typed (saved or not), worked out by the same code that picks the picture
+  if (parts[0] === 'plan' && method === 'GET') {
+    const tz = String(env.DEFAULT_TZ || 'Asia/Jakarta');
+    const typed = url.searchParams.get('schedule');
+    const text = String(typed ?? (await loadSettingsFresh(env)).schedule ?? env.SCHEDULE ?? '').slice(0, 2000);
+    const local = localParts(new Date(), tz);
+    return json({ ...weekPlan(text), tz, now: { weekday: local.weekday, hour: Number(local.hour), screen: pickScreen(text, local) } });
   }
 
   if (parts[0] === 'status' && method === 'GET') {

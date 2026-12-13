@@ -35,13 +35,39 @@ export function parseSchedule(text) {
   return rules;
 }
 
+// which rule wins at this moment: its number from 1, or 0 when none matches
+function match(rules, weekday, hour) {
+  const i = rules.findIndex((r) => (!r.days || r.days.has(weekday))
+    && (r.from <= r.to ? hour >= r.from && hour < r.to : hour >= r.from || hour < r.to));
+  return i < 0 ? { screen: 'daily', rule: 0 } : { screen: rules[i].screen, rule: i + 1 };
+}
+
 /** @param {{weekday:number, hour:string|number}} local  weekday 0=Sunday */
 export function pickScreen(scheduleText, local) {
-  const hour = Number(local.hour);
-  for (const r of parseSchedule(scheduleText)) {
-    if (r.days && !r.days.has(local.weekday)) continue;
-    const inside = r.from <= r.to ? hour >= r.from && hour < r.to : hour >= r.from || hour < r.to;
-    if (inside) return r.screen;
+  return match(parseSchedule(scheduleText), local.weekday, Number(local.hour)).screen;
+}
+
+/**
+ * The whole week as a small table, for the summary on /admin. Days that behave the same share a column, and a new row
+ * starts only where something changes. `unused` lists the rules that never win.
+ */
+export function weekPlan(scheduleText) {
+  const rules = parseSchedule(scheduleText);
+  const groups = [];
+  for (const day of [1, 2, 3, 4, 5, 6, 0]) { // Monday first
+    const hours = Array.from({ length: 24 }, (_, hour) => match(rules, day, hour));
+    const key = JSON.stringify(hours);
+    const same = groups.find((g) => g.key === key);
+    if (same) same.days.push(day); else groups.push({ key, hours, days: [day] });
   }
-  return 'daily';
+  const rows = [];
+  let last = '';
+  for (let hour = 0; hour < 24; hour++) {
+    const cells = groups.map((g) => g.hours[hour]);
+    const key = JSON.stringify(cells);
+    if (key === last) rows[rows.length - 1].to = hour + 1; else rows.push({ from: hour, to: hour + 1, cells });
+    last = key;
+  }
+  const used = new Set(groups.flatMap((g) => g.hours.map((h) => h.rule)));
+  return { groups: groups.map((g) => ({ days: g.days })), rows, unused: rules.map((_, i) => i + 1).filter((n) => !used.has(n)) };
 }

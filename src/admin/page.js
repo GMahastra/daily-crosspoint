@@ -84,6 +84,17 @@ button:disabled{opacity:.6;cursor:not-allowed}
 .books .nm{font-weight:600;overflow-wrap:anywhere}
 .books .meta{display:block;font-weight:400;color:var(--muted);font-size:.9375rem}
 
+.order{margin:0 0 1rem;padding-left:1.25rem}
+.tablewrap{overflow-x:auto}
+.plan{border-collapse:collapse;width:100%;font-size:.9375rem}
+.plan caption{text-align:left;color:var(--muted);margin-bottom:.375rem}
+.plan th,.plan td{border:1px solid var(--line);padding:.5rem .625rem;text-align:left;vertical-align:top}
+.plan th{background:var(--soft)}
+.plan tbody th{white-space:nowrap;font-variant-numeric:tabular-nums}
+.plan td span{display:block;color:var(--muted);font-size:.875rem}
+.plan td.now{outline:3px solid var(--accent);outline-offset:-3px}
+.plan.off{opacity:.55}
+
 .rule{margin:0 0 1rem}
 .rule .grid2{grid-template-columns:repeat(auto-fit,minmax(min(100%,8.5rem),1fr))}
 .rule .actions{margin-top:.75rem}
@@ -240,6 +251,21 @@ ${slider('shadows', 'Shadows', 0, 2, 0.1, 0, 'Lifts dark areas so faces do not t
 <p class="hint">Used when the mode is Auto. The first rule that matches wins. Hours use the 24 hour clock in your time zone; 21 to 5 runs past midnight. With no match, the daily page shows.</p>
 <div id="rules"></div>
 <div class="actions"><button id="addrule" class="secondary" type="button">Add a rule</button></div>
+</section>
+
+<section class="card" aria-labelledby="sum-h">
+<h3 id="sum-h">Summary: what your reader shows</h3>
+<p class="hint">The reader takes the first of these that applies:</p>
+<ol class="order">
+<li><strong>I'm busy</strong> sign or Desk mode, while it is on.</li>
+<li>A screen chosen <strong>on the reader</strong> (its settings card). Leave it on Auto to use this page.</li>
+<li><strong>Mode</strong> above: <span id="plan-mode"></span></li>
+<li>The <strong>schedule</strong>, rules read from the top. No matching rule: daily page.</li>
+</ol>
+<p id="plan-now"></p>
+<div class="tablewrap"><table id="plan" class="plan"></table></div>
+<p id="plan-note" class="hint" role="status"></p>
+<p class="hint">The table follows what you type. The reader changes only after you press Save settings.</p>
 </section>
 
 <section class="card" aria-labelledby="con-h">

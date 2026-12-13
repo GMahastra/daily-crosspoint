@@ -256,4 +256,30 @@ const svgOld = buildSvg({ screen: 'daily', width: 528, height: 792, now: new Dat
 assert.match(svgOld, /Old: weather 09:50/);
 assert.doesNotMatch(buildSvg({ screen: 'daily', width: 528, height: 792, now: new Date('2026-12-12T03:12:00Z'), tz: 'Asia/Jakarta', lang: 'en', city: 'X', weather: demoWeather() }), /Old:/);
 
+// ---- the summary table: what the schedule really does, day by day
+{
+  const { weekPlan } = await import('../src/schedule.js');
+  const p = weekPlan('weekend@0-24:wallpaper,5-11:cheat,sat@5-11:agenda,21-5:tasks');
+  assert.deepEqual(p.groups.map((g) => g.days), [[1, 2, 3, 4, 5], [6, 0]]);
+  assert.deepEqual(p.rows.map((r) => [r.from, r.to]), [[0, 5], [5, 11], [11, 21], [21, 24]]);
+  assert.deepEqual(p.rows[1].cells, [{ screen: 'cheat', rule: 2 }, { screen: 'wallpaper', rule: 1 }]);
+  assert.deepEqual(p.rows[2].cells[0], { screen: 'daily', rule: 0 }, 'no rule: the daily page');
+  assert.deepEqual(p.unused, [3], 'rule 3 is hidden behind rule 1');
+  // the table says the same as the picture for every hour of the week
+  const text = 'mon+wed@9-12:agenda,weekdays@22-6:tasks,7-20:cheat,weekend@3-3:daily';
+  const q = weekPlan(text);
+  for (let weekday = 0; weekday < 7; weekday++) {
+    const g = q.groups.findIndex((x) => x.days.includes(weekday));
+    for (let hour = 0; hour < 24; hour++) assert.equal(q.rows.find((r) => hour >= r.from && hour < r.to).cells[g].screen, pickScreen(text, { weekday, hour }));
+  }
+  assert.deepEqual(q.unused, [4]);
+  assert.equal(weekPlan('').rows.length, 1);
+
+  const plan = (path, init) => call(path, init);
+  assert.equal((await plan('/admin/api/plan?schedule=0-24:cheat')).status, 401, 'signed in only');
+  const j = await (await plan('/admin/api/plan?schedule=0-24:cheat', authed())).json();
+  assert.deepEqual(j.rows, [{ from: 0, to: 24, cells: [{ screen: 'cheat', rule: 1 }] }]);
+  assert.equal(j.now.screen, 'cheat');
+}
+
 console.log('admin: all assertions passed');

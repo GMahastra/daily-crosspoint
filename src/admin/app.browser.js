@@ -227,6 +227,47 @@ function renumberRules() {
     row._up.disabled = i === 0;
     row._down.disabled = i === rows.length - 1;
   });
+  planSoon();
+}
+
+// ---- summary table: the Worker works it out, so it cannot disagree with the reader
+const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+let planTimer = 0, planAsked = 0;
+const planSoon = () => { clearTimeout(planTimer); planTimer = setTimeout(showPlan, 250); };
+
+// "Mon-Fri" for a run of days, "Mon, Wed" otherwise
+function dayLabel(days) {
+  if (days.length === 7) return 'Every day';
+  const pos = days.map((d) => (d + 6) % 7);
+  const run = days.length > 2 && pos.every((p, i) => !i || p === pos[i - 1] + 1);
+  return run ? `${DAY_NAMES[days[0]]} to ${DAY_NAMES[days[days.length - 1]]}` : days.map((d) => DAY_NAMES[d]).join(', ');
+}
+
+async function showPlan() {
+  const asked = ++planAsked;
+  const res = await fetch(`/admin/api/plan?schedule=${encodeURIComponent(collectSettings().schedule)}`);
+  if (asked !== planAsked) return; // a newer answer is on its way
+  if (!res.ok) { $('plan-note').textContent = 'The summary could not be loaded.'; return; }
+  const plan = await res.json();
+  const mode = $('mode').value;
+  const auto = mode === 'auto';
+  const hh = (h) => `${String(h).padStart(2, '0')}:00`;
+  $('plan-mode').textContent = auto ? 'Auto, so the schedule decides.' : `always the ${SCREEN_LABELS[mode] || mode}. The schedule is not used.`;
+  $('plan-now').textContent = `Right now: ${SCREEN_LABELS[auto ? plan.now.screen : mode] || mode}.`;
+  const head = el('tr', {}, [el('th', { scope: 'col', textContent: 'Time' }), ...plan.groups.map((g) => el('th', { scope: 'col', textContent: dayLabel(g.days) }))]);
+  const rows = plan.rows.map((row) => el('tr', {}, [
+    el('th', { scope: 'row', textContent: `${hh(row.from)} to ${hh(row.to)}` }),
+    ...row.cells.map((cell, i) => {
+      const td = el('td', {}, [SCREEN_LABELS[cell.screen] || cell.screen, el('span', { textContent: cell.rule ? `rule ${cell.rule}` : 'no rule' })]);
+      if (auto && plan.groups[i].days.includes(plan.now.weekday) && plan.now.hour >= row.from && plan.now.hour < row.to) { td.className = 'now'; td.setAttribute('aria-current', 'time'); }
+      return td;
+    }),
+  ]));
+  $('plan').className = auto ? 'plan' : 'plan off';
+  $('plan').replaceChildren(el('caption', { textContent: `Schedule by hour (${plan.tz})` }), el('thead', {}, [head]), el('tbody', {}, rows));
+  $('plan-note').textContent = plan.unused.length
+    ? `Never used: rule ${plan.unused.join(', ')}. The rules above it already cover its hours, or it has no hours. Move it up if it should win.`
+    : '';
 }
 
 let ruleId = 0;
@@ -285,6 +326,7 @@ function fillSettings(settings) {
   $('readlists').value = String(pick('readLists')).trim();
   $('rotate').value = pick('rotate') || 'day';
   fillPin(pick('pin') || '');
+  planSoon();
 }
 
 const currentPin = () => $('pin').value;
@@ -329,6 +371,9 @@ async function saveSettings(body, doneMsg) {
 }
 
 function wireSettings() {
+  $('rules').addEventListener('input', planSoon);
+  $('rules').addEventListener('change', planSoon);
+  $('mode').addEventListener('change', planSoon);
   $('addrule').onclick = () => addRule({ days: '', from: 9, to: 17, screen: meta.screens[0] });
   $('save').onclick = () => saveSettings(collectSettings(), 'Saved. The reader picks it up at its next refresh (within about 5 minutes).');
   $('reset').onclick = () => { if (confirm('Go back to the defaults from wrangler.toml?')) saveSettings({}, 'Back to defaults.'); };
