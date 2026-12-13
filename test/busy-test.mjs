@@ -226,4 +226,20 @@ assert.equal(dueText('', '2026-12-12'), 'no deadline');
   assert.match(texts[1], /turns Wi-Fi on by itself/);
 }
 
+// one of two calendar links failing must show on the sleep screen, not look like a short day
+{
+  const { demoAgenda } = await import('../src/data.js');
+  const base = { width: 528, height: 792, now, tz: 'Asia/Jakarta', lang: 'en', city: 'Jakarta', weather: null };
+  const full = demoAgenda(now, 'Asia/Jakarta');
+  for (const screen of ['agenda', 'cheat']) {
+    const svg = (agenda) => buildSvg({ ...base, screen, agenda });
+    assert.doesNotMatch(svg(full), /link failed/i);
+    for (const [events, listed] of [[full.events, /coach/], [full.events.slice(-1), /Cost savings/]]) { // a full day, and only tomorrow left
+      const part = svg({ ...full, events, calendar: 'error' });
+      assert.match(part, /link failed/i);
+      assert.match(part, listed); // what did load is still shown
+    }
+  }
+}
+
 console.log('busy: all assertions passed');

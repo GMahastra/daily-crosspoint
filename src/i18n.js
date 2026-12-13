@@ -33,6 +33,8 @@ export const STRINGS = {
     dueTomorrow: 'Tomorrow',
     calOff: 'Calendar not set up',
     calError: 'Calendar could not load',
+    calPartial: 'A calendar link failed: events may be missing',
+    linkFailed: 'LINK FAILED',
     tasksOff: 'Tasks not set up',
     tasksError: 'Tasks could not load',
     monthsShort: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],

@@ -1,6 +1,6 @@
 // "Agenda": what is left today, then tomorrow.
 
-import { BLACK, DARK, MARGIN, esc, sectionHeader, fmt } from '../common.js';
+import { BLACK, DARK, WHITE, MARGIN, esc, sectionHeader, fmt, fitSize } from '../common.js';
 import { eventsOnDay } from '../data.js';
 import { eventRows, messageBlock } from './lists.js';
 
@@ -19,6 +19,12 @@ export function agendaSvg(ctx) {
   const tomorrow = eventsOnDay(agenda, 'tomorrow');
 
   let y = 150;
+  // one link failed and another worked: without this the list looks complete
+  if (agenda.calendar === 'error') {
+    out.push(`<rect x="${MARGIN}" y="124" width="${innerW}" height="26" fill="${BLACK}"/>`);
+    out.push(`<text x="${MARGIN + 8}" y="142" font-size="${fitSize(S.calPartial, innerW - 16, 15, true)}" font-weight="700" fill="${WHITE}">${esc(S.calPartial)}</text>`);
+    y += 26;
+  }
   const head = (label, hidden) => sectionHeader(MARGIN, y, innerW, label, hidden ? fmt(S.more, hidden) : '');
 
   // Reserve the header, then rows; the "+N more" counter goes into the header after we know it.

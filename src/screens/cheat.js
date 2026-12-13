@@ -52,13 +52,13 @@ export function cheatSvg(ctx) {
 
   const todayEvents = eventsOnDay(agenda, 'today', nowMs);
   let events = todayEvents, calLabel = S.calendar, dayStart = agenda.todayStart;
-  if (!todayEvents.length && agenda.calendar === 'ok') {
+  if (!todayEvents.length && agenda.calendar !== 'off') {
     const tm = eventsOnDay(agenda, 'tomorrow');
     if (tm.length) { events = tm; calLabel = `${S.calendar} · ${S.tomorrow}`; dayStart = agenda.tomorrowStart; }
   }
   const tasks = agenda.tasks;
 
-  const needCal = Math.max(1, agenda.calendar === 'ok' ? events.length : 1);
+  const needCal = Math.max(1, agenda.calendar === 'off' ? 1 : events.length); // a failed link must not shrink the list
   const needTasks = Math.max(1, agenda.tasksStatus === 'ok' ? tasks.length : 1);
   let tRows = 0, cRows = 0;
   if (show.calendar && show.tasks) {
@@ -76,6 +76,8 @@ export function cheatSvg(ctx) {
   // calendar
   if (show.calendar) {
   const calRows = eventRows(ctx, { events, y: y + 14, bottom: y + 14 + cRows * ROW_H, compact: true, dayStart });
+  // one link failed and another worked: without this the list looks complete
+  if (agenda.calendar === 'error' && agenda.events.length) calLabel = `${calLabel} · ${S.linkFailed}`;
   out.push(sectionHeader(MARGIN, y, innerW, calLabel, calRows.hidden ? fmt(S.more, calRows.hidden) : ''));
   if (agenda.calendar === 'off') out.push(msg(y + 14, S.calOff));
   else if (agenda.calendar === 'error' && !agenda.events.length) out.push(msg(y + 14, S.calError));
