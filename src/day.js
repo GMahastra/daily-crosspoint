@@ -27,18 +27,32 @@ const json = (obj, status = 200) =>
   new Response(JSON.stringify(obj), { status, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' } });
 
 // What the reader shows. `sections` = [{ h?: heading, rows: [text | [bold, text]] }] becomes
-//   - `html`: headings and line breaks, shown on the Details screen (details_url) and in the fetched book
+//   - `details`: plain text for the Details screen (details_url), one line per row
+//   - `html`: headings and line breaks, for the fetched book
 //   - `description`: the same in one line, the reader's fallback (it draws a newline as a broken character)
+// The Details screen does not get HTML: after a download the reader often lacks the memory to lay it out, and its
+// fallback joins every line into one paragraph. Plain text is shown as it is (firmware 2.0.0): the first screen
+// draws what is before the NUL, the full-text viewer turns the NUL into a line break, and \x01 makes a line bold.
 const rowText = (r) => (Array.isArray(r) ? `${r[0]} ${r[1]}` : r);
 const rowHtml = (r) => (Array.isArray(r) ? `<b>${xml(r[0])}</b> ${xml(r[1])}` : xml(r));
 
+// The preview is kept short because the full-text viewer shows it again, above the list.
+function detailsText(sections, oneLine) {
+  const full = sections.map((s) => [...(s.h ? [`\x01${s.h.toUpperCase()}`] : []), ...s.rows.map(rowText)].join('\n')).join('\n\n');
+  if (!full.includes('\n')) return full;
+  const preview = oneLine.length <= 110 ? oneLine : `${oneLine.slice(0, 110).replace(/\s+\S*$/, '')}…`;
+  return `${preview}\0\n${full}`;
+}
+
 function item(id, title, author, sections) {
   const used = sections.filter((s) => s.rows.length);
+  const oneLine = used.flatMap((s) => [...(s.h ? [s.h.toUpperCase()] : []), ...s.rows.map(rowText)]).join(' \u00b7 ');
   return {
     id, title, author: String(author).slice(0, 70),
-    description: used.flatMap((s) => [...(s.h ? [s.h.toUpperCase()] : []), ...s.rows.map(rowText)]).join(' \u00b7 '),
+    description: oneLine,
     details_url: `{cfg.server}/day/details?id=${encodeURIComponent(id)}&key={cfg.key}`,
-    details_format: 'html',
+    details_format: 'text',
+    details: detailsText(used, oneLine),
     html: used.map((s) => `${s.h ? `<h3>${xml(s.h)}</h3>` : ''}<p>${s.rows.map(rowHtml).join('<br/>')}</p>`).join(''),
   };
 }
@@ -191,7 +205,7 @@ export async function handleDay(request, env, url, { fetchImpl = fetch, now = ne
 
     if (route === '/day/list') {
       const items = await entries(env, url.searchParams.get('list') || 'agenda', { tz, now, fetchImpl });
-      return items ? json({ items: items.map(({ html, ...rest }) => rest) }) : json({ items: [], error: 'Unknown list' }, 404);
+      return items ? json({ items: items.map(({ html, details, ...rest }) => rest) }) : json({ items: [], error: 'Unknown list' }, 404);
     }
 
     if (route === '/day/file' || route === '/day/details') {
@@ -199,7 +213,7 @@ export async function handleDay(request, env, url, { fetchImpl = fetch, now = ne
       const list = id === STATUS_ID ? 'status' : LIST_OF[id.split(':')[0]];
       const found = list && (await entries(env, list, { tz, now, fetchImpl })).find((x) => x.id === id);
       if (!found) return json({ error: 'Not found' }, 404);
-      if (route === '/day/details') return new Response(found.html, { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' } });
+      if (route === '/day/details') return new Response(found.details, { headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' } });
       let picture = null;
       if (renderPng && PICTURE_OF[id]) {
         try {

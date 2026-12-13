@@ -119,14 +119,30 @@ for (const list of ['agenda', 'cheat', 'daily', 'status']) {
   for (const i of await items(list)) {
     assert.doesNotMatch(i.description, /[\r\n]/);
     assert.equal(i.html, undefined);
-    // the Details screen gets the same text as HTML with headings and line breaks
-    assert.equal(i.details_format, 'html');
+    // The Details screen gets plain text, not HTML: the reader often lacks the memory to lay out HTML,
+    // and its fallback joins every line into one paragraph.
+    assert.equal(i.details_format, 'text');
+    assert.equal(i.details, undefined);
     const res = await day(i.details_url.replace('{cfg.server}', '').replace('{cfg.key}', 'k'));
     assert.equal(res.status, 200);
-    assert.match(res.headers.get('Content-Type'), /text\/html/);
-    assert.match(await res.text(), /^(<h3>[^<]+<\/h3>)?<p>/);
+    assert.match(res.headers.get('Content-Type'), /text\/plain/);
+    const parts = (await res.text()).split('\0');
+    assert.ok(parts.length <= 2);
+    assert.doesNotMatch(parts.at(-1), /<\w/);
+    // before the NUL: the first screen, which cannot draw a newline
+    if (parts.length === 2) assert.doesNotMatch(parts[0], /[\n\x01]/);
   }
 }
+// one line per row, sections apart, headings bold (\x01)
+{
+  const text = await (await day('/day/details?id=ch')).text();
+  const [summary, full] = text.split('\0');
+  // the preview on the first screen is the content itself, cut short
+  assert.match(summary, /^TODAY · Calendar not set up\. · TASKS · Tasks not set up\./);
+  assert.ok(summary.length <= 111, summary);
+  assert.match(full, /^\n\x01TODAY\nCalendar not set up\.\n\n\x01TASKS\nTasks not set up\./);
+}
+
 // cheat sheet, today's agenda and daily start with a picture page; a drawing failure still gives the text
 const fetched = async (id, renderPng) => Buffer.from(await (await handleDay(new Request('https://x.test/day/file?id=' + id), env, new URL('https://x.test/day/file?id=' + id), { now, fetchImpl: noNet, renderPng })).arrayBuffer());
 for (const id of ['ch', 'da', 'ag:today']) assert.ok((await fetched(id, async (s, w) => { assert.match(s, /<svg/); assert.equal(w, 528); return new Uint8Array([1, 2, 3]); })).includes('OEBPS/page.png'), id);

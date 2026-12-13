@@ -177,4 +177,17 @@ const google = { GOOGLE_CLIENT_ID: 'id', GOOGLE_CLIENT_SECRET: 'sec', GOOGLE_REF
   assert.ok(a.events[0].start >= zonedToUtc(2026, 12, 12, 0, 0, 0, TZ));
 }
 
+// 9) tonight's event that runs past midnight is not listed again under tomorrow; multi-day events are
+{
+  const h = 3600000;
+  const data = { todayStart: 0, tomorrowStart: 24 * h, endStart: 48 * h, events: [
+    { title: 'Sleep', start: 23 * h, end: 29 * h },
+    { title: 'Trip', start: 10 * h, end: 40 * h },
+    { title: 'Exercise', start: 29.75 * h, end: 30 * h },
+    { title: 'Sleep', start: 47 * h, end: 53 * h },
+  ] };
+  assert.deepEqual(eventsOnDay(data, 'today', 15 * h).map((e) => e.title), ['Sleep', 'Trip']);
+  assert.deepEqual(eventsOnDay(data, 'tomorrow').map((e) => [e.title, e.start / h]), [['Trip', 10], ['Exercise', 29.75], ['Sleep', 47]]);
+}
+
 console.log('data: all assertions passed');

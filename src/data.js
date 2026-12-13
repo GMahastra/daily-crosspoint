@@ -98,6 +98,8 @@ export function eventsOnDay(data, which, nowMs) {
     if (!(e.start < to && end > from)) return false;
     // today: hide timed events that are already over
     if (which === 'today' && !e.allDay && nowMs !== undefined && end <= nowMs) return false;
+    // tomorrow: tonight's event that runs past midnight (sleep, a night shift) belongs to today only
+    if (which === 'tomorrow' && !e.allDay && e.start < from && end - e.start < 24 * 3600000) return false;
     return true;
   });
 }
